@@ -1,0 +1,51 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+import { DevDocsApi } from '../api.js';
+
+type Call = { url: string; init: RequestInit };
+
+function fakeFetch(status: number, body: unknown, calls: Call[] = []): typeof fetch {
+  return (async (url: string | URL | Request, init?: RequestInit) => {
+    calls.push({ url: String(url), init: init ?? {} });
+    return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+  }) as typeof fetch;
+}
+
+const CLAVE = 'kdev_' + 'a'.repeat(43);
+
+test('URL con barra final no duplica // y manda la clave en la cabecera', async () => {
+  const calls: Call[] = [];
+  const api = new DevDocsApi('https://docs.kuboti.com/', CLAVE, fakeFetch(200, { cliente: 'X' }, calls));
+  await api.contexto();
+  assert.equal(calls[0].url, 'https://docs.kuboti.com/api/v1/dev/contexto');
+  assert.equal((calls[0].init.headers as Record<string, string>)['X-Kubo-Dev-Key'], CLAVE);
+});
+
+test('401 → mensaje de clave inválida o revocada', async () => {
+  const api = new DevDocsApi('https://docs.kuboti.com', CLAVE, fakeFetch(401, { message: 'x' }));
+  await assert.rejects(api.pendientes(), /Clave inválida o revocada/);
+});
+
+test('404 → no existe en este cliente/sistema', async () => {
+  const api = new DevDocsApi('https://docs.kuboti.com', CLAVE, fakeFetch(404, { message: 'x' }));
+  await assert.rejects(api.item('KB-0001'), /no existe en este cliente/i);
+});
+
+test('409 → el mensaje del servidor', async () => {
+  const api = new DevDocsApi('https://docs.kuboti.com', CLAVE, fakeFetch(409, { message: 'Este ítem no está asignado a ti' }));
+  await assert.rejects(api.estado('KB-0001', 'EN_ATENCION'), /no está asignado a ti/);
+});
+
+test('el código va escapado en la ruta', async () => {
+  const calls: Call[] = [];
+  const api = new DevDocsApi('https://docs.kuboti.com', CLAVE, fakeFetch(200, {}, calls));
+  await api.nota('KB-0001/../x', 'hola');
+  assert.equal(calls[0].url, 'https://docs.kuboti.com/api/v1/dev/items/KB-0001%2F..%2Fx/nota');
+  assert.equal(calls[0].init.method, 'POST');
+  assert.deepEqual(JSON.parse(String(calls[0].init.body)), { texto: 'hola' });
+});
+
+test('sin clave falla al construir con un mensaje claro', () => {
+  assert.throws(() => new DevDocsApi('https://docs.kuboti.com', ''), /DEVDOCS_DEV_KEY/);
+});

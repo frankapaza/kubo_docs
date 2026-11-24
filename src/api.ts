@@ -1,0 +1,135 @@
+/** Cliente HTTP de `/api/v1/dev/*` en Kubo DevDocs, autenticado con la clave `kdev_`. */
+
+export interface ContextoView {
+  cliente: string;
+  sistema: string;
+  repositorio: string;
+  usuario: string;
+}
+
+export interface PendienteView {
+  tipo: 'TICKET' | 'REQUERIMIENTO';
+  codigo: string;
+  titulo: string;
+  estado: string;
+  prioridad: string;
+  asignado: string | null;
+  esMio: boolean;
+  vence: string | null;
+}
+
+export interface PendientesView {
+  cliente: string;
+  sistema: string;
+  total: number;
+  items: PendienteView[];
+}
+
+export interface ItemView {
+  tipo: 'TICKET' | 'REQUERIMIENTO';
+  codigo: string;
+  titulo: string;
+  estado: string;
+  prioridad: string;
+  esMio: boolean;
+  descripcion: string | null;
+  criteriosAceptacion: string[];
+  vence: string | null;
+  conversacion: Array<{ fecha: string; autor: 'EQUIPO' | 'CLIENTE'; visibilidad: 'PUBLICA' | 'INTERNA'; texto: string }>;
+  adjuntos: Array<{ nombre: string; tamanoBytes: number }>;
+  codigoVinculado: Array<{ tipo: 'BRANCH' | 'COMMIT' | 'PR'; ref: string; titulo: string | null; url: string | null; estado: string | null }>;
+  modulo?: string | null;
+  pantalla?: string | null;
+  tipoSolicitud?: string | null;
+  textoOriginal?: string;
+}
+
+export type LinkKind = 'BRANCH' | 'COMMIT' | 'PR';
+
+/** Un error que el MCP devuelve tal cual al modelo: ya viene redactado para él. */
+export class DevDocsError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+    this.name = 'DevDocsError';
+  }
+}
+
+const TIMEOUT_MS = 20_000;
+
+export class DevDocsApi {
+  private readonly base: string;
+
+  constructor(
+    baseUrl: string,
+    private readonly key: string,
+    private readonly fetchImpl: typeof fetch = fetch,
+  ) {
+    if (!key) throw new Error('Falta DEVDOCS_DEV_KEY: genera una clave en DevDocs → Mis claves de desarrollo.');
+    if (!baseUrl) throw new Error('Falta DEVDOCS_URL (por ejemplo https://docs.kuboti.com).');
+    this.base = baseUrl.replace(/\/+$/, '') + '/api/v1/dev';
+  }
+
+  contexto(): Promise<ContextoView> {
+    return this.call('GET', '/contexto');
+  }
+
+  pendientes(): Promise<PendientesView> {
+    return this.call('GET', '/pendientes');
+  }
+
+  item(codigo: string): Promise<ItemView> {
+    return this.call('GET', `/items/${encodeURIComponent(codigo)}`);
+  }
+
+  nota(codigo: string, texto: string): Promise<{ ok: true }> {
+    return this.call('POST', `/items/${encodeURIComponent(codigo)}/nota`, { texto });
+  }
+
+  estado(codigo: string, estado: string): Promise<{ codigo: string; estado: string }> {
+    return this.call('POST', `/items/${encodeURIComponent(codigo)}/estado`, { estado });
+  }
+
+  vincular(codigo: string, v: { kind: LinkKind; ref: string; title?: string; url?: string }): Promise<{ ok: true }> {
+    return this.call('POST', `/items/${encodeURIComponent(codigo)}/vinculos`, v);
+  }
+
+  private async call<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
+    let res: Response;
+    try {
+      res = await this.fetchImpl(this.base + path, {
+        method,
+        headers: {
+          'X-Kubo-Dev-Key': this.key,
+          Accept: 'application/json',
+          ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        },
+        body: body !== undefined ? JSON.stringify(body) : undefined,
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+    } catch (e) {
+      throw new DevDocsError(`No se pudo conectar con DevDocs (${this.base}): ${(e as Error).message}`, 0);
+    }
+
+    const text = await res.text();
+    let data: unknown = undefined;
+    try {
+      data = text ? JSON.parse(text) : undefined;
+    } catch {
+      data = text;
+    }
+    if (res.ok) return data as T;
+
+    const serverMsg = (data as { message?: unknown } | undefined)?.message;
+    const msg = Array.isArray(serverMsg) ? serverMsg.join('; ') : typeof serverMsg === 'string' ? serverMsg : '';
+    switch (res.status) {
+      case 401:
+        throw new DevDocsError('Clave inválida o revocada: genera otra en DevDocs → Mis claves de desarrollo y vuelve a ejecutar `claude mcp add`.', 401);
+      case 404:
+        throw new DevDocsError('Ese código no existe en este cliente/sistema (o no tiene sistema asignado).', 404);
+      case 429:
+        throw new DevDocsError(`Demasiadas peticiones seguidas. ${msg}`.trim(), 429);
+      default:
+        throw new DevDocsError(msg || `DevDocs respondió ${res.status}.`, res.status);
+    }
+  }
+}
