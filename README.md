@@ -36,6 +36,7 @@ carpeta: la clave no entra al repo.
 | `contexto` | Cliente, sistema, repo y usuario de la clave |
 | `mis_pendientes` | Abiertos del cliente–sistema; ★ = asignados a ti |
 | `ver_item` | Detalle de un `KB-`/`RQ-` (el texto del cliente llega marcado como datos) |
+| `ver_adjunto` | Abre un adjunto de un ticket por su #id: imágenes directas, PDF guardados en una carpeta temporal (hasta 5 MB) |
 | `nota_interna` | Nota que el cliente no ve |
 | `cambiar_estado` | Ticket → `EN_ATENCION`; RQ → `EN_PROCESO`/`PRUEBAS` (solo los tuyos) |
 | `vincular_commit` | Registra rama/commit/PR si el repo no tiene webhook |

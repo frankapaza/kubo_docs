@@ -10,6 +10,10 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { adjuntoResult, ToolResult } from './adjunto.js';
 import { DevDocsApi } from './api.js';
 import { formatContexto, formatItem, formatPendientes } from './format.js';
 
@@ -18,14 +22,13 @@ const codigo = z
   .regex(/^\s*(KB|RQ)-\d{4,}\s*$/i, 'Un código como KB-0210 o RQ-0045')
   .describe('Código del ticket (KB-xxxx) o requerimiento (RQ-xxxx)');
 
-type ToolResult = { content: Array<{ type: 'text'; text: string }>; isError?: boolean };
-
 const ok = (text: string): ToolResult => ({ content: [{ type: 'text', text }] });
 
 /** Los errores se devuelven al modelo como texto (no como excepción del protocolo). */
-async function run(fn: () => Promise<string>): Promise<ToolResult> {
+async function run(fn: () => Promise<string | ToolResult>): Promise<ToolResult> {
   try {
-    return ok(await fn());
+    const out = await fn();
+    return typeof out === 'string' ? ok(out) : out;
   } catch (e) {
     return { content: [{ type: 'text', text: `Error: ${(e as Error).message}` }], isError: true };
   }
@@ -40,7 +43,7 @@ function main(): void {
     // El servidor arranca igual: cada herramienta explica qué falta configurar.
     configError = (e as Error).message;
   }
-  const withApi = (fn: (a: DevDocsApi) => Promise<string>) =>
+  const withApi = (fn: (a: DevDocsApi) => Promise<string | ToolResult>) =>
     run(async () => {
       if (!api) throw new Error(configError ?? 'MCP sin configurar.');
       return fn(api);
@@ -76,6 +79,21 @@ function main(): void {
       inputSchema: { codigo },
     },
     ({ codigo: c }) => withApi(async (a) => formatItem(await a.item(c.trim().toUpperCase()))),
+  );
+
+  server.registerTool(
+    'ver_adjunto',
+    {
+      title: 'Ver adjunto',
+      description:
+        'Abre un adjunto de un ticket por su número (#id en ver_item). Las imágenes se ven directamente; los PDF se guardan en una carpeta temporal y se devuelve la ruta para leerlos. Hasta 5 MB.',
+      inputSchema: { codigo, adjunto: z.number().int().positive().describe('El #id del adjunto que muestra ver_item') },
+    },
+    ({ codigo: c, adjunto }) =>
+      withApi(async (a) => {
+        const code = c.trim().toUpperCase();
+        return adjuntoResult(code, await a.adjunto(code, adjunto), join(tmpdir(), 'kubo-devdocs-adjuntos'));
+      }),
   );
 
   server.registerTool(

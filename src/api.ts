@@ -36,12 +36,21 @@ export interface ItemView {
   criteriosAceptacion: string[];
   vence: string | null;
   conversacion: Array<{ fecha: string; autor: 'EQUIPO' | 'CLIENTE'; visibilidad: 'PUBLICA' | 'INTERNA'; texto: string }>;
-  adjuntos: Array<{ nombre: string; tamanoBytes: number }>;
+  /** `id` y `tipo` los manda DevDocs desde que existe `ver_adjunto`. */
+  adjuntos: Array<{ id?: number; nombre: string; tipo?: string; tamanoBytes: number }>;
   codigoVinculado: Array<{ tipo: 'BRANCH' | 'COMMIT' | 'PR'; ref: string; titulo: string | null; url: string | null; estado: string | null }>;
   modulo?: string | null;
   pantalla?: string | null;
   tipoSolicitud?: string | null;
   textoOriginal?: string;
+}
+
+export interface AdjuntoView {
+  id: number;
+  nombre: string;
+  tipo: string;
+  tamanoBytes: number;
+  base64: string;
 }
 
 export type LinkKind = 'BRANCH' | 'COMMIT' | 'PR';
@@ -79,6 +88,10 @@ export class DevDocsApi {
 
   item(codigo: string): Promise<ItemView> {
     return this.call('GET', `/items/${encodeURIComponent(codigo)}`);
+  }
+
+  adjunto(codigo: string, id: number): Promise<AdjuntoView> {
+    return this.call('GET', `/items/${encodeURIComponent(codigo)}/adjuntos/${encodeURIComponent(String(id))}`);
   }
 
   nota(codigo: string, texto: string): Promise<{ ok: true }> {

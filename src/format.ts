@@ -76,7 +76,11 @@ export function formatItem(i: ItemView): string {
     }
   }
   if (i.adjuntos.length) {
-    datos.push('', 'Adjuntos (se ven en DevDocs):', ...i.adjuntos.map((a) => `- ${a.nombre} (${Math.ceil(a.tamanoBytes / 1024)} KB)`));
+    datos.push(
+      '',
+      'Adjuntos (ábrelos con ver_adjunto y su #id):',
+      ...i.adjuntos.map((a) => `- ${a.id != null ? `#${a.id} ` : ''}${a.nombre} (${Math.ceil(a.tamanoBytes / 1024)} KB)`),
+    );
   }
   datos.push('');
   if (i.codigoVinculado.length) {

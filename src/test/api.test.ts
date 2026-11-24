@@ -49,3 +49,10 @@ test('el código va escapado en la ruta', async () => {
 test('sin clave falla al construir con un mensaje claro', () => {
   assert.throws(() => new DevDocsApi('https://docs.kuboti.com', ''), /DEVDOCS_DEV_KEY/);
 });
+
+test('adjunto pide /items/:code/adjuntos/:id', async () => {
+  const calls: Call[] = [];
+  const api = new DevDocsApi('https://docs.kuboti.com', CLAVE, fakeFetch(200, { id: 7 }, calls));
+  await api.adjunto('KB-0016', 7);
+  assert.equal(calls[0].url, 'https://docs.kuboti.com/api/v1/dev/items/KB-0016/adjuntos/7');
+});
