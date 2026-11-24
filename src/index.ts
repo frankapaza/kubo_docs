@@ -111,10 +111,60 @@ function main(): void {
   );
 
   server.registerTool(
+    'tomar_ticket',
+    {
+      title: 'Tomar ticket',
+      description:
+        'Te asigna el ticket (si está libre o ya es tuyo) y lo pone EN_ATENCION. Úsalo antes de empezar a trabajar un ticket. No sirve para quitarle un ticket a otra persona ni para requerimientos.',
+      inputSchema: { codigo },
+    },
+    ({ codigo: c }) =>
+      withApi(async (a) => {
+        const r = await a.tomar(c.trim().toUpperCase());
+        return `${r.codigo} es tuyo y está en ${r.estado}.`;
+      }),
+  );
+
+  server.registerTool(
+    'resolver_ticket',
+    {
+      title: 'Resolver ticket',
+      description:
+        'Pasa a RESUELTO un ticket tuyo que está EN_ATENCION o ESPERA_CLIENTE. Exige la evidencia: solución aplicada (qué se cambió, archivos, commit/PR y cómo probarlo), causa raíz y acción correctiva. Al resolver se avisa al cliente; resuelve solo cuando el cambio esté desplegado o el usuario te lo pida. Cerrar se hace en DevDocs.',
+      inputSchema: {
+        codigo,
+        solucion: z.string().min(1).max(20_000).describe('Solución aplicada, en Markdown'),
+        causaRaiz: z.string().min(1).max(5_000).describe('Por qué pasaba'),
+        accionCorrectiva: z.string().min(1).max(5_000).describe('Qué evita que vuelva a pasar'),
+      },
+    },
+    ({ codigo: c, solucion, causaRaiz, accionCorrectiva }) =>
+      withApi(async (a) => {
+        const r = await a.resolver(c.trim().toUpperCase(), { solucion, causaRaiz, accionCorrectiva });
+        return `${r.codigo} quedó ${r.estado}. El cliente recibirá el aviso; el cierre se hace en DevDocs.`;
+      }),
+  );
+
+  server.registerTool(
+    'borrador_respuesta',
+    {
+      title: 'Borrador de respuesta al cliente',
+      description:
+        'Redacta una respuesta para el cliente. NO se le envía: queda como borrador en el ticket y una persona la revisa y la envía desde DevDocs con «Usar como respuesta». Escribe en tono cordial, sin detalles internos (rutas, servidores, nombres de compañeros).',
+      inputSchema: { codigo, texto: z.string().min(1).max(20_000).describe('Texto para el cliente') },
+    },
+    ({ codigo: c, texto }) =>
+      withApi(async (a) => {
+        await a.borrador(c.trim().toUpperCase(), texto);
+        return `Borrador guardado en ${c.trim().toUpperCase()}. Revísalo y envíalo desde DevDocs (botón «Usar como respuesta»).`;
+      }),
+  );
+
+  server.registerTool(
     'cambiar_estado',
     {
       title: 'Cambiar estado',
-      description: 'Solo sobre ítems asignados a ti. Ticket: EN_ATENCION. Requerimiento: EN_PROCESO o PRUEBAS. Resolver, cerrar y responder al cliente se hace en DevDocs.',
+      description: 'Solo sobre ítems asignados a ti. Ticket: EN_ATENCION. Requerimiento: EN_PROCESO o PRUEBAS. Para tomar o resolver un ticket usa tomar_ticket / resolver_ticket; cerrar y reasignar se hace en DevDocs.',
       inputSchema: { codigo, estado: z.enum(['EN_ATENCION', 'EN_PROCESO', 'PRUEBAS']) },
     },
     ({ codigo: c, estado }) =>

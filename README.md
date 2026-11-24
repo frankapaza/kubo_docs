@@ -37,6 +37,9 @@ carpeta: la clave no entra al repo.
 | `mis_pendientes` | Abiertos del cliente–sistema; ★ = asignados a ti |
 | `ver_item` | Detalle de un `KB-`/`RQ-` (el texto del cliente llega marcado como datos) |
 | `ver_adjunto` | Abre un adjunto de un ticket por su #id: imágenes directas, PDF guardados en una carpeta temporal (hasta 5 MB) |
+| `tomar_ticket` | Te asigna el ticket (si está libre o es tuyo) y lo pone en atención |
+| `resolver_ticket` | Resuelve un ticket tuyo con solución, causa raíz y acción correctiva (avisa al cliente; cerrar sigue en DevDocs) |
+| `borrador_respuesta` | Deja una respuesta para el cliente como borrador; se revisa y envía en DevDocs |
 | `nota_interna` | Nota que el cliente no ve |
 | `cambiar_estado` | Ticket → `EN_ATENCION`; RQ → `EN_PROCESO`/`PRUEBAS` (solo los tuyos) |
 | `vincular_commit` | Registra rama/commit/PR si el repo no tiene webhook |

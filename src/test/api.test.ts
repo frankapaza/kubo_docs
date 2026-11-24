@@ -56,3 +56,17 @@ test('adjunto pide /items/:code/adjuntos/:id', async () => {
   await api.adjunto('KB-0016', 7);
   assert.equal(calls[0].url, 'https://docs.kuboti.com/api/v1/dev/items/KB-0016/adjuntos/7');
 });
+
+test('tomar, resolver y borrador van por POST a su ruta con su cuerpo', async () => {
+  const calls: Call[] = [];
+  const api = new DevDocsApi('https://docs.kuboti.com', CLAVE, fakeFetch(200, { ok: true }, calls));
+  await api.tomar('KB-0016');
+  await api.resolver('KB-0016', { solucion: 's', causaRaiz: 'c', accionCorrectiva: 'a' });
+  await api.borrador('KB-0016', 'Hola');
+  assert.deepEqual(
+    calls.map((c) => [c.init.method, c.url.replace('https://docs.kuboti.com/api/v1/dev', '')]),
+    [['POST', '/items/KB-0016/tomar'], ['POST', '/items/KB-0016/resolver'], ['POST', '/items/KB-0016/borrador']],
+  );
+  assert.deepEqual(JSON.parse(String(calls[1].init.body)), { solucion: 's', causaRaiz: 'c', accionCorrectiva: 'a' });
+  assert.deepEqual(JSON.parse(String(calls[2].init.body)), { texto: 'Hola' });
+});

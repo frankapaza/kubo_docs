@@ -102,6 +102,21 @@ export class DevDocsApi {
     return this.call('POST', `/items/${encodeURIComponent(codigo)}/estado`, { estado });
   }
 
+  tomar(codigo: string): Promise<{ codigo: string; estado: string }> {
+    return this.call('POST', `/items/${encodeURIComponent(codigo)}/tomar`, {});
+  }
+
+  resolver(
+    codigo: string,
+    e: { solucion: string; causaRaiz: string; accionCorrectiva: string },
+  ): Promise<{ codigo: string; estado: string }> {
+    return this.call('POST', `/items/${encodeURIComponent(codigo)}/resolver`, e);
+  }
+
+  borrador(codigo: string, texto: string): Promise<{ ok: true }> {
+    return this.call('POST', `/items/${encodeURIComponent(codigo)}/borrador`, { texto });
+  }
+
   vincular(codigo: string, v: { kind: LinkKind; ref: string; title?: string; url?: string }): Promise<{ ok: true }> {
     return this.call('POST', `/items/${encodeURIComponent(codigo)}/vinculos`, v);
   }
