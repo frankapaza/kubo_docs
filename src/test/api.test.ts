@@ -70,3 +70,13 @@ test('tomar, resolver y borrador van por POST a su ruta con su cuerpo', async ()
   assert.deepEqual(JSON.parse(String(calls[1].init.body)), { solucion: 's', causaRaiz: 'c', accionCorrectiva: 'a' });
   assert.deepEqual(JSON.parse(String(calls[2].init.body)), { texto: 'Hola' });
 });
+
+test('entregar va por POST con evidencia y manual', async () => {
+  const calls: Call[] = [];
+  const api = new DevDocsApi('https://docs.kuboti.com', CLAVE, fakeFetch(200, { codigo: 'RQ-0045', estado: 'PRUEBAS', manualId: 3 }, calls));
+  const r = await api.entregar('RQ-0045', { solucion: 's', comoProbar: 'p', manual: '# m' });
+  assert.equal(calls[0].init.method, 'POST');
+  assert.equal(calls[0].url, 'https://docs.kuboti.com/api/v1/dev/items/RQ-0045/entregar');
+  assert.deepEqual(JSON.parse(String(calls[0].init.body)), { solucion: 's', comoProbar: 'p', manual: '# m' });
+  assert.equal(r.manualId, 3);
+});

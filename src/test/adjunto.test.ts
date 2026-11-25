@@ -36,3 +36,15 @@ test('un nombre con rutas o caracteres raros no sale de la carpeta', () => {
   assert.ok(m, txt);
   assert.equal(dirname(m![1].trim()), dir);
 });
+
+test('un Word trae su texto: Claude lo lee sin abrir el .docx', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'kdev-'));
+  const r = adjuntoResult(
+    'RQ-0045',
+    { ...png, id: 41, nombre: 'espec.docx', tipo: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', texto: 'Objetivo\nExportar pagos' },
+    dir,
+  );
+  const txt = r.content.map((c) => (c.type === 'text' ? c.text : '')).join('\n');
+  assert.match(txt, /Exportar pagos/);
+  assert.match(txt, /DATOS_DEL_CLIENTE/);
+});

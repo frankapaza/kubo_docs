@@ -37,7 +37,7 @@ export interface ItemView {
   vence: string | null;
   conversacion: Array<{ fecha: string; autor: 'EQUIPO' | 'CLIENTE'; visibilidad: 'PUBLICA' | 'INTERNA'; texto: string }>;
   /** `id` y `tipo` los manda DevDocs desde que existe `ver_adjunto`. */
-  adjuntos: Array<{ id?: number; nombre: string; tipo?: string; tamanoBytes: number }>;
+  adjuntos: Array<{ id?: number; nombre: string; tipo?: string; tamanoBytes: number; documento?: string; estado?: string }>;
   codigoVinculado: Array<{ tipo: 'BRANCH' | 'COMMIT' | 'PR'; ref: string; titulo: string | null; url: string | null; estado: string | null }>;
   modulo?: string | null;
   pantalla?: string | null;
@@ -51,6 +51,8 @@ export interface AdjuntoView {
   tipo: string;
   tamanoBytes: number;
   base64: string;
+  /** Solo en un Word de un requerimiento: su texto, ya extraído por DevDocs. */
+  texto?: string;
 }
 
 export type LinkKind = 'BRANCH' | 'COMMIT' | 'PR';
@@ -102,7 +104,7 @@ export class DevDocsApi {
     return this.call('POST', `/items/${encodeURIComponent(codigo)}/estado`, { estado });
   }
 
-  tomar(codigo: string): Promise<{ codigo: string; estado: string }> {
+  tomar(codigo: string): Promise<{ codigo: string; estado: string; aviso?: string }> {
     return this.call('POST', `/items/${encodeURIComponent(codigo)}/tomar`, {});
   }
 
@@ -111,6 +113,13 @@ export class DevDocsApi {
     e: { solucion: string; causaRaiz: string; accionCorrectiva: string },
   ): Promise<{ codigo: string; estado: string }> {
     return this.call('POST', `/items/${encodeURIComponent(codigo)}/resolver`, e);
+  }
+
+  entregar(
+    codigo: string,
+    e: { solucion: string; comoProbar: string; manual: string },
+  ): Promise<{ codigo: string; estado: string; manualId: number }> {
+    return this.call('POST', `/items/${encodeURIComponent(codigo)}/entregar`, e);
   }
 
   borrador(codigo: string, texto: string): Promise<{ ok: true }> {

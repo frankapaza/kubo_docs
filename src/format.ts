@@ -17,7 +17,7 @@ function neutralize(s: string): string {
   return s.replace(/datos[\s_-]*del[\s_-]*cliente/gi, 'datos-cliente').replace(/<<<|>>>/g, '»');
 }
 
-function block(lines: string[]): string[] {
+export function block(lines: string[]): string[] {
   return [OPEN, neutralize(lines.join('\n')), CLOSE];
 }
 
@@ -79,7 +79,12 @@ export function formatItem(i: ItemView): string {
     datos.push(
       '',
       'Adjuntos (ábrelos con ver_adjunto y su #id):',
-      ...i.adjuntos.map((a) => `- ${a.id != null ? `#${a.id} ` : ''}${a.nombre} (${Math.ceil(a.tamanoBytes / 1024)} KB)`),
+      ...i.adjuntos.map(
+        (a) =>
+          `- ${a.id != null ? `#${a.id} ` : ''}${a.nombre}` +
+          (a.documento ? ` · ${a.documento}${a.estado === 'BORRADOR' ? ' (borrador)' : ''}` : '') +
+          ` (${Math.ceil(a.tamanoBytes / 1024)} KB)`,
+      ),
     );
   }
   datos.push('');

@@ -103,3 +103,17 @@ test('un cierre falso en minúsculas tampoco rompe el bloque', () => {
 test('cada adjunto muestra su #id para ver_adjunto', () => {
   assert.match(formatItem(item), /#77 captura\.png/);
 });
+
+test('en un RQ cada documento muestra su tipo y si es borrador', () => {
+  const out = formatItem({
+    ...item,
+    tipo: 'REQUERIMIENTO',
+    codigo: 'RQ-0045',
+    adjuntos: [
+      { id: 41, nombre: 'espec.docx', tipo: 'x', tamanoBytes: 2048, documento: 'Especificación del requerimiento', estado: 'VIGENTE' },
+      { id: 42, nombre: 'manual.pdf', tipo: 'application/pdf', tamanoBytes: 2048, documento: 'Manual de usuario', estado: 'BORRADOR' },
+    ],
+  });
+  assert.match(out, /#41 espec\.docx · Especificación del requerimiento/);
+  assert.match(out, /#42 manual\.pdf · Manual de usuario \(borrador\)/);
+});

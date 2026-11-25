@@ -86,7 +86,7 @@ function main(): void {
     {
       title: 'Ver adjunto',
       description:
-        'Abre un adjunto de un ticket por su número (#id en ver_item). Las imágenes se ven directamente; los PDF se guardan en una carpeta temporal y se devuelve la ruta para leerlos. Hasta 5 MB.',
+        'Abre un adjunto de un ticket o un documento de un requerimiento (Especificación, Manual, Acta) por su número (#id en ver_item). Las imágenes se ven directamente; un Word (.docx) devuelve su texto; los PDF se guardan en una carpeta temporal y se devuelve la ruta para leerlos. Hasta 5 MB.',
       inputSchema: { codigo, adjunto: z.number().int().positive().describe('El #id del adjunto que muestra ver_item') },
     },
     ({ codigo: c, adjunto }) =>
@@ -161,11 +161,46 @@ function main(): void {
   );
 
   server.registerTool(
+    'tomar_requerimiento',
+    {
+      title: 'Tomar requerimiento',
+      description:
+        'Te asigna el requerimiento (si está libre o ya es tuyo) y lo pasa a EN_PROCESO. Solo requerimientos ya aceptados (PENDIENTE); uno SOLICITADO se acepta en DevDocs. Después lee su Especificación con ver_item y ver_adjunto antes de programar.',
+      inputSchema: { codigo },
+    },
+    ({ codigo: c }) =>
+      withApi(async (a) => {
+        const r = await a.tomar(c.trim().toUpperCase());
+        return `${r.codigo} es tuyo y está en ${r.estado}.${r.aviso ? `\nAviso: ${r.aviso}` : ''}`;
+      }),
+  );
+
+  server.registerTool(
+    'entregar_requerimiento',
+    {
+      title: 'Entregar requerimiento a pruebas',
+      description:
+        'Pasa a PRUEBAS un requerimiento tuyo EN_PROCESO. Exige qué se hizo (archivos, commit/PR), cómo probarlo y el MANUAL DE USUARIO en Markdown: pasos para el usuario final, qué cambió en pantalla, permisos o configuración necesarios y preguntas frecuentes, sin rutas ni detalles internos del código. DevDocs lo convierte a PDF y lo deja como borrador para que una persona lo apruebe. Entrega solo cuando el cambio esté desplegado en el ambiente de pruebas o el usuario te lo pida. Cerrar (con el acta de conformidad del cliente) se hace en DevDocs.',
+      inputSchema: {
+        codigo,
+        solucion: z.string().min(1).max(20_000).describe('Qué se hizo: cambios, archivos, commit o PR'),
+        comoProbar: z.string().min(1).max(10_000).describe('Pasos para probarlo en el ambiente de pruebas'),
+        manual: z.string().min(1).max(60_000).describe('Manual de usuario en Markdown, para el usuario final'),
+      },
+    },
+    ({ codigo: c, solucion, comoProbar, manual }) =>
+      withApi(async (a) => {
+        const r = await a.entregar(c.trim().toUpperCase(), { solucion, comoProbar, manual });
+        return `${r.codigo} quedó en ${r.estado}. El manual de usuario (documento #${r.manualId}) quedó como borrador: avisa al usuario para que lo revise y apruebe en DevDocs.`;
+      }),
+  );
+
+  server.registerTool(
     'cambiar_estado',
     {
       title: 'Cambiar estado',
-      description: 'Solo sobre ítems asignados a ti. Ticket: EN_ATENCION. Requerimiento: EN_PROCESO o PRUEBAS. Para tomar o resolver un ticket usa tomar_ticket / resolver_ticket; cerrar y reasignar se hace en DevDocs.',
-      inputSchema: { codigo, estado: z.enum(['EN_ATENCION', 'EN_PROCESO', 'PRUEBAS']) },
+      description: 'Solo sobre ítems asignados a ti. Ticket: EN_ATENCION. Requerimiento: EN_PROCESO. Para tomar, resolver o entregar usa tomar_ticket / resolver_ticket / tomar_requerimiento / entregar_requerimiento; cerrar y reasignar se hace en DevDocs.',
+      inputSchema: { codigo, estado: z.enum(['EN_ATENCION', 'EN_PROCESO']) },
     },
     ({ codigo: c, estado }) =>
       withApi(async (a) => {
