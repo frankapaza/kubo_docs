@@ -6,17 +6,26 @@ import { confirmThen, elicitConfirmer } from '../confirm.js';
 /** Servidor MCP mínimo: capacidades del cliente y la respuesta de la persona al cuadro. */
 function fakeServer(caps: object | undefined, answer?: { action: string; content?: Record<string, unknown> }) {
   const asked: unknown[] = [];
+  const opts: unknown[] = [];
   return {
     asked,
+    opts,
     server: {
       getClientCapabilities: () => caps,
-      elicitInput: async (params: unknown) => {
+      elicitInput: async (params: unknown, options?: unknown) => {
         asked.push(params);
+        opts.push(options);
         return answer ?? { action: 'cancel' };
       },
     },
   };
 }
+
+test('el cuadro espera hasta 10 minutos a la persona (no el minuto por defecto)', async () => {
+  const s = fakeServer({ elicitation: {} }, { action: 'accept', content: { confirmar: true } });
+  await elicitConfirmer(s.server as never)('x');
+  assert.deepEqual(s.opts[0], { timeout: 10 * 60_000 });
+});
 
 test('cliente sin elicitación → sin_soporte y no pregunta', async () => {
   const s = fakeServer({});

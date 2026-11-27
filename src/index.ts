@@ -237,8 +237,11 @@ function main(): void {
     ({ codigo: c, persona }) =>
       withApi(async (a) => {
         const code = c.trim().toUpperCase();
-        return confirmThen(confirm, `Asignar ${code} a «${persona.trim()}».`, async () => {
-          const r = await a.asignar(code, persona.trim());
+        // Primero se resuelve quién es: el cuadro muestra la persona real, y se envía su correo.
+        const quien = await a.persona(persona.trim());
+        if (!quien.ok) throw new Error(quien.motivo);
+        return confirmThen(confirm, `Asignar ${code} a ${quien.nombre} <${quien.correo}>.`, async () => {
+          const r = await a.asignar(code, quien.correo);
           return `${r.codigo} quedó asignado a ${r.asignadoA} (${r.estado}).`;
         });
       }),

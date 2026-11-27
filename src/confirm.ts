@@ -20,8 +20,11 @@ export interface ElicitingServer {
       properties: Record<string, { type: 'boolean'; title: string; description?: string; default?: boolean }>;
       required?: string[];
     };
-  }): Promise<{ action: string; content?: Record<string, unknown> }>;
+  }, options?: { timeout?: number }): Promise<{ action: string; content?: Record<string, unknown> }>;
 }
+
+/** Tiempo para leer el resumen y decidir; pasado este, la acción no se hace. */
+export const CONFIRM_TIMEOUT_MS = 10 * 60_000;
 
 export function elicitConfirmer(server: ElicitingServer): Confirmer {
   return async (resumen) => {
@@ -35,7 +38,7 @@ export function elicitConfirmer(server: ElicitingServer): Confirmer {
         },
         required: ['confirmar'],
       },
-    });
+    }, { timeout: CONFIRM_TIMEOUT_MS });
     return r.action === 'accept' && r.content?.confirmar === true ? 'confirmado' : 'rechazado';
   };
 }

@@ -46,11 +46,13 @@ carpeta: la clave no entra al repo.
 | `cambiar_estado` | Ticket → `EN_ATENCION`, `ESPERA_CLIENTE` o `DERIVADO` (estos dos con motivo y confirmación); RQ → `EN_PROCESO` (solo los tuyos) |
 | `asignar_ticket` | Asigna el ticket a otra persona activa del equipo (correo o nombre), con confirmación |
 | `responder_cliente` | Envía la respuesta directamente al cliente a tu nombre, con confirmación (solo tickets tuyos) |
-
-**Confirmación.** Las acciones marcadas piden tu confirmación con un cuadro de Claude Code (elicitación MCP) que muestra el resumen exacto; sin tu «Confirmo esta acción» no se hace nada. Un cliente MCP sin elicitación no puede ejecutarlas.
 | `vincular_commit` | Registra rama/commit/PR si el repo no tiene webhook |
 
-Claude **no** puede responder al cliente sin revisión, cerrar, aceptar o rechazar requerimientos, reasignar ni ver ítems de otros clientes.
+**Confirmación.** `responder_cliente`, `asignar_ticket` y pasar a `ESPERA_CLIENTE` o `DERIVADO` piden tu confirmación con un cuadro de Claude Code (elicitación MCP) que muestra el resumen exacto (en asignar, el nombre y correo reales de la persona); tienes 10 minutos para decidir. Sin tu «Confirmo esta acción» no se hace nada. Un cliente MCP sin elicitación no puede ejecutarlas.
+
+**Encendido en el servidor.** Estas tres acciones están apagadas en DevDocs hasta que el administrador ponga `DEV_SENSITIVE_ACTIONS=true`; mientras tanto responden «hazlo en DevDocs». El cuadro lo muestra Claude Code, así que no protege contra un uso directo de la clave fuera del MCP: trata tu `KUBO_DEV_KEY` como una contraseña.
+
+Claude **no** puede cerrar, aceptar o rechazar requerimientos, cambiar prioridad o vencimiento, ni ver ítems de otros clientes.
 
 ## Desarrollo
 

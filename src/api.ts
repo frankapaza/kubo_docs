@@ -104,6 +104,11 @@ export class DevDocsApi {
     return this.call('POST', `/items/${encodeURIComponent(codigo)}/estado`, motivo ? { estado, motivo } : { estado });
   }
 
+  /** A quién se asignaría «q» (correo o nombre), para enseñarlo en la confirmación. */
+  persona(q: string): Promise<{ ok: true; nombre: string; correo: string } | { ok: false; motivo: string }> {
+    return this.call('GET', `/personas?q=${encodeURIComponent(q)}`);
+  }
+
   asignar(codigo: string, persona: string): Promise<{ codigo: string; estado: string; asignadoA: string }> {
     return this.call('POST', `/items/${encodeURIComponent(codigo)}/asignar`, { persona });
   }

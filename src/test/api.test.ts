@@ -81,6 +81,14 @@ test('entregar va por POST con evidencia y manual', async () => {
   assert.equal(r.manualId, 3);
 });
 
+test('persona(q) consulta a quién se asignaría, con q codificado', async () => {
+  const calls: Call[] = [];
+  const api = new DevDocsApi('https://docs.kuboti.com', CLAVE, fakeFetch(200, { ok: true, nombre: 'Luis Gómez', correo: 'luis@kubo.pe' }, calls));
+  assert.deepEqual(await api.persona('luis gómez&x=1'), { ok: true, nombre: 'Luis Gómez', correo: 'luis@kubo.pe' });
+  assert.equal(calls[0].init.method, 'GET');
+  assert.equal(calls[0].url, 'https://docs.kuboti.com/api/v1/dev/personas?q=' + encodeURIComponent('luis gómez&x=1'));
+});
+
 test('estado con motivo, asignar y responder llaman a sus rutas con el cuerpo esperado', async () => {
   const calls: Call[] = [];
   const api = new DevDocsApi('https://docs.kuboti.com', CLAVE, fakeFetch(200, { codigo: 'KB-0210', estado: 'X', asignadoA: 'Luis', ok: true }, calls));
