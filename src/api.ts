@@ -100,8 +100,16 @@ export class DevDocsApi {
     return this.call('POST', `/items/${encodeURIComponent(codigo)}/nota`, { texto });
   }
 
-  estado(codigo: string, estado: string): Promise<{ codigo: string; estado: string }> {
-    return this.call('POST', `/items/${encodeURIComponent(codigo)}/estado`, { estado });
+  estado(codigo: string, estado: string, motivo?: string): Promise<{ codigo: string; estado: string }> {
+    return this.call('POST', `/items/${encodeURIComponent(codigo)}/estado`, motivo ? { estado, motivo } : { estado });
+  }
+
+  asignar(codigo: string, persona: string): Promise<{ codigo: string; estado: string; asignadoA: string }> {
+    return this.call('POST', `/items/${encodeURIComponent(codigo)}/asignar`, { persona });
+  }
+
+  responder(codigo: string, texto: string): Promise<{ ok: true; codigo: string }> {
+    return this.call('POST', `/items/${encodeURIComponent(codigo)}/responder`, { texto });
   }
 
   tomar(codigo: string): Promise<{ codigo: string; estado: string; aviso?: string }> {

@@ -15,6 +15,7 @@ import { join } from 'node:path';
 
 import { adjuntoResult, ToolResult } from './adjunto.js';
 import { DevDocsApi } from './api.js';
+import { confirmThen, elicitConfirmer } from './confirm.js';
 import { formatContexto, formatItem, formatPendientes } from './format.js';
 
 const codigo = z
@@ -49,7 +50,9 @@ function main(): void {
       return fn(api);
     });
 
-  const server = new McpServer({ name: 'kubo-devdocs', version: '0.1.0' });
+  const server = new McpServer({ name: 'kubo-devdocs', version: '0.2.0' });
+  // Acciones que afectan a otros (cliente, compañeros, SLA): la persona las confirma en un cuadro.
+  const confirm = elicitConfirmer(server.server);
 
   server.registerTool(
     'contexto',
@@ -199,13 +202,66 @@ function main(): void {
     'cambiar_estado',
     {
       title: 'Cambiar estado',
-      description: 'Solo sobre ítems asignados a ti. Ticket: EN_ATENCION. Requerimiento: EN_PROCESO. Para tomar, resolver o entregar usa tomar_ticket / resolver_ticket / tomar_requerimiento / entregar_requerimiento; cerrar y reasignar se hace en DevDocs.',
-      inputSchema: { codigo, estado: z.enum(['EN_ATENCION', 'EN_PROCESO']) },
+      description:
+        'Solo sobre ítems asignados a ti. Ticket: EN_ATENCION, ESPERA_CLIENTE (falta algo del cliente) o DERIVADO (lo atiende otro nivel o equipo); estos dos exigen motivo y la persona debe confirmarlos en un cuadro. Requerimiento: EN_PROCESO. Para tomar, resolver o entregar usa tomar_ticket / resolver_ticket / tomar_requerimiento / entregar_requerimiento; cerrar se hace en DevDocs.',
+      inputSchema: {
+        codigo,
+        estado: z.enum(['EN_ATENCION', 'EN_PROCESO', 'ESPERA_CLIENTE', 'DERIVADO']),
+        motivo: z.string().max(2000).optional().describe('Obligatorio para ESPERA_CLIENTE y DERIVADO: qué falta o por qué se deriva'),
+      },
     },
-    ({ codigo: c, estado }) =>
+    ({ codigo: c, estado, motivo }) =>
       withApi(async (a) => {
-        const r = await a.estado(c.trim().toUpperCase(), estado);
-        return `${r.codigo} ahora está en ${r.estado}.`;
+        const code = c.trim().toUpperCase();
+        const hacer = async () => {
+          const r = await a.estado(code, estado, motivo);
+          return `${r.codigo} ahora está en ${r.estado}.`;
+        };
+        if (estado !== 'ESPERA_CLIENTE' && estado !== 'DERIVADO') return hacer();
+        if (!motivo?.trim()) throw new Error(`Pasar a ${estado} exige un motivo.`);
+        return confirmThen(confirm, `Pasar ${code} a ${estado}.\nMotivo: ${motivo.trim()}`, hacer);
+      }),
+  );
+
+  server.registerTool(
+    'asignar_ticket',
+    {
+      title: 'Asignar ticket a otra persona',
+      description:
+        'Asigna un ticket de este cliente y sistema a otra persona activa del equipo (por correo o nombre). La persona debe confirmarlo en un cuadro antes de que se haga.',
+      inputSchema: {
+        codigo,
+        persona: z.string().min(1).max(180).describe('Correo o nombre de la persona del equipo'),
+      },
+    },
+    ({ codigo: c, persona }) =>
+      withApi(async (a) => {
+        const code = c.trim().toUpperCase();
+        return confirmThen(confirm, `Asignar ${code} a «${persona.trim()}».`, async () => {
+          const r = await a.asignar(code, persona.trim());
+          return `${r.codigo} quedó asignado a ${r.asignadoA} (${r.estado}).`;
+        });
+      }),
+  );
+
+  server.registerTool(
+    'responder_cliente',
+    {
+      title: 'Responder al cliente',
+      description:
+        'Envía una respuesta pública al cliente en un ticket asignado a ti, a nombre del dueño de la clave (le llega por correo o en el portal). La persona ve el texto completo en un cuadro y debe confirmarlo antes de enviarlo. Si prefieres que alguien lo revise en DevDocs, usa borrador_respuesta.',
+      inputSchema: {
+        codigo,
+        texto: z.string().min(1).max(20_000).describe('El mensaje para el cliente, en Markdown, sin datos internos'),
+      },
+    },
+    ({ codigo: c, texto }) =>
+      withApi(async (a) => {
+        const code = c.trim().toUpperCase();
+        return confirmThen(confirm, `Enviar esta respuesta al cliente en ${code}:\n\n${texto.trim()}`, async () => {
+          const r = await a.responder(code, texto.trim());
+          return `Respuesta enviada al cliente en ${r.codigo}.`;
+        });
       }),
   );
 

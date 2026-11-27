@@ -80,3 +80,18 @@ test('entregar va por POST con evidencia y manual', async () => {
   assert.deepEqual(JSON.parse(String(calls[0].init.body)), { solucion: 's', comoProbar: 'p', manual: '# m' });
   assert.equal(r.manualId, 3);
 });
+
+test('estado con motivo, asignar y responder llaman a sus rutas con el cuerpo esperado', async () => {
+  const calls: Call[] = [];
+  const api = new DevDocsApi('https://docs.kuboti.com', CLAVE, fakeFetch(200, { codigo: 'KB-0210', estado: 'X', asignadoA: 'Luis', ok: true }, calls));
+  await api.estado('KB-0210', 'ESPERA_CLIENTE', 'Falta archivo');
+  await api.asignar('KB-0210', 'luis@kubo.pe');
+  await api.responder('KB-0210', 'Hola');
+  await api.estado('KB-0210', 'EN_ATENCION');
+  assert.deepEqual(calls.map((c) => [c.url.replace('https://docs.kuboti.com/api/v1/dev', ''), JSON.parse(String(c.init.body))]), [
+    ['/items/KB-0210/estado', { estado: 'ESPERA_CLIENTE', motivo: 'Falta archivo' }],
+    ['/items/KB-0210/asignar', { persona: 'luis@kubo.pe' }],
+    ['/items/KB-0210/responder', { texto: 'Hola' }],
+    ['/items/KB-0210/estado', { estado: 'EN_ATENCION' }],
+  ]);
+});

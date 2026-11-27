@@ -43,7 +43,11 @@ carpeta: la clave no entra al repo.
 | `tomar_requerimiento` | Te asigna un RQ aceptado y lo pasa a En proceso (avisa si falta la Especificación) |
 | `entregar_requerimiento` | Pasa un RQ tuyo a Pruebas con qué se hizo, cómo probarlo y el manual de usuario (queda como borrador en DevDocs) |
 | `nota_interna` | Nota que el cliente no ve |
-| `cambiar_estado` | Ticket → `EN_ATENCION`; RQ → `EN_PROCESO` (solo los tuyos) |
+| `cambiar_estado` | Ticket → `EN_ATENCION`, `ESPERA_CLIENTE` o `DERIVADO` (estos dos con motivo y confirmación); RQ → `EN_PROCESO` (solo los tuyos) |
+| `asignar_ticket` | Asigna el ticket a otra persona activa del equipo (correo o nombre), con confirmación |
+| `responder_cliente` | Envía la respuesta directamente al cliente a tu nombre, con confirmación (solo tickets tuyos) |
+
+**Confirmación.** Las acciones marcadas piden tu confirmación con un cuadro de Claude Code (elicitación MCP) que muestra el resumen exacto; sin tu «Confirmo esta acción» no se hace nada. Un cliente MCP sin elicitación no puede ejecutarlas.
 | `vincular_commit` | Registra rama/commit/PR si el repo no tiene webhook |
 
 Claude **no** puede responder al cliente sin revisión, cerrar, aceptar o rechazar requerimientos, reasignar ni ver ítems de otros clientes.
