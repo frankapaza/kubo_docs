@@ -1,3 +1,5 @@
+import { EXAMPLE_DOCS_MORE } from './example-project.content-more';
+
 /**
  * Contenido del proyecto de ejemplo «Kubo Platform · Sistema de tickets»: el
  * propio sistema de tickets de esta plataforma, documentado con la
@@ -15,7 +17,7 @@ export const EXAMPLE_PROJECT = {
     'Proyecto de ejemplo: el sistema de tickets de Kubo Platform documentado con la metodología (expediente ágil con sus entregables).',
 };
 
-export const EXAMPLE_DOCS: Record<string, Record<string, string>> = {
+const EXAMPLE_DOCS_BASE: Record<string, Record<string, string>> = {
   'ACT-INI': {
     'Datos de la reunión': '**Fecha:** 03/11/2026, 10:00 (hora de Perú)\n\n**Lugar o enlace:** Oficina Kubo y Google Meet\n\n**Duración:** 1 hora 30 minutos',
     Participantes:
@@ -40,12 +42,20 @@ export const EXAMPLE_DOCS: Record<string, Record<string, string>> = {
       '| Rol | Responsable | Correo |\n| --- | --- | --- |\n| Jefe de proyecto | Frank Apaza | — |\n| Mesa de ayuda | Equipo de soporte Kubo | — |\n| Desarrollo | Equipo de desarrollo Kubo | — |',
     Acuerdos:
       '| # | Acuerdo | Responsable | Fecha |\n| --- | --- | --- | --- |\n| 1 | Trabajar en entregas semanales publicadas en producción | Jefe de proyecto | 2026-11-03 |\n| 2 | Toda entrega pasa por revisión independiente antes de publicarse | Desarrollo | 2026-11-03 |',
+    Firmas:
+      '| Rol | Nombre | Cargo | DNI | Firma | Fecha |\n| --- | --- | --- | --- | --- | --- |\n| Por Kubo | Frank Apaza | Gerente y jefe de proyecto | — | Firma en Kubo Platform | 03/11/2026 |\n| Por el área usuaria | Equipo de soporte Kubo | Mesa de ayuda | — | Firma en Kubo Platform | 03/11/2026 |',
   },
   'PLA-PRO': {
     'Introducción y objetivos':
       'Este plan describe cómo se construye y opera el sistema de tickets de Kubo Platform. Objetivo: atender las incidencias de los clientes dentro de los SLA acordados, con trazabilidad desde el registro hasta la conformidad.',
     'Alcance y entregables':
       'Se entrega en iteraciones semanales, cada una publicada en producción (docs.kuboti.com) tras pasar las pruebas automáticas y una revisión independiente. Criterio de aceptación de cada entrega: pruebas en verde, despliegue exitoso y verificación en producción.',
+    'Organización del proyecto':
+      '| Rol | Responsable | Correo |\n| --- | --- | --- |\n| Jefe de proyecto | Frank Apaza | — |\n| Mesa de ayuda (usuario) | Equipo de soporte Kubo | — |\n| Desarrollo | Equipo de desarrollo Kubo | — |',
+    'Cronograma e hitos':
+      '| Actividad | Responsable | Inicio | Fin |\n| --- | --- | --- | --- |\n| Núcleo de tickets y SLA | Desarrollo | 2026-11-03 | 2026-11-14 |\n| Portal de clientes y correo entrante | Desarrollo | 2026-11-10 | 2026-11-21 |\n| Monitoreo e integraciones | Desarrollo | 2026-11-17 | 2026-11-24 |\n| Documentos mínimos y cierre | Desarrollo | 2026-11-24 | 2026-11-28 |\n| Capacitación | Soporte | 2026-12-01 | 2026-12-04 |',
+    'Gestión de riesgos':
+      '| Riesgo | Probabilidad | Impacto | Respuesta | Responsable | Estado |\n| --- | --- | --- | --- | --- | --- |\n| Clientes que siguen reportando por WhatsApp | Alta | Medio | Capacitar y derivar al portal | Mesa de ayuda | Abierto |\n| SLA mal calculado en feriados | Media | Alto | Pausa en espera del cliente y revisión mensual | Desarrollo | Abierto |',
     'Gestión de cambios':
       'Los cambios de alcance se registran como requerimientos en el tablero; los que afectan el plan se documentan como solicitud de cambio en el expediente y los aprueba el jefe de proyecto.',
     Comunicaciones:
@@ -110,3 +120,6 @@ export const EXAMPLE_DOCS: Record<string, Record<string, string>> = {
     'Línea base y control de cambios': 'Línea base: 03/11/2026. Los cambios de fechas se aprueban en la reunión semanal y quedan en el acta.',
   },
 };
+
+/** Todos los entregables del ejemplo (los 23 tipos del catálogo). */
+export const EXAMPLE_DOCS: Record<string, Record<string, string>> = { ...EXAMPLE_DOCS_BASE, ...EXAMPLE_DOCS_MORE };

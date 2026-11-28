@@ -15,3 +15,14 @@ describe('proyecto de ejemplo', () => {
     }
   });
 });
+
+describe('proyecto de ejemplo · cobertura', () => {
+  it('trae contenido para los 23 tipos del catálogo, con todas sus secciones', async () => {
+    const { CATALOG } = await import('./deliverable-catalog');
+    for (const e of CATALOG) {
+      const bodies = EXAMPLE_DOCS[e.type];
+      expect({ type: e.type, ok: !!bodies }).toEqual({ type: e.type, ok: true });
+      for (const s of DEFAULT_TEMPLATES[e.type]) expect({ type: e.type, title: s.title, ok: !!bodies[s.title] }).toEqual({ type: e.type, title: s.title, ok: true });
+    }
+  });
+});

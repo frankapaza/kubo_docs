@@ -50,6 +50,8 @@ set -e
 # del expediente; aplicarla igual, a mano.
 # Migracion 047 (047_documentos_minimos): documentos minimos de
 # requerimientos y tickets; aplicarla igual, a mano.
+# Migracion 049 (049_ejemplo_ce_ticket): llena una vez el expediente del
+# proyecto CE-TICKET con el ejemplo; aplicarla igual, a mano.
 cd /home/kubo/kubo
 git pull
 docker compose build backend monitor-worker web
