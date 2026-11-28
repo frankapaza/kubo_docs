@@ -195,6 +195,8 @@ export default function PortalTicketDetailPage() {
             </div>
           )}
 
+          {detail.status === 'RESUELTO' && <ConfirmResolution ticketId={detail.id} />}
+
           <Card>
             <CardBody>
               <h1 className="text-lg font-semibold text-slate-900">{detail.subject ?? '(sin asunto)'}</h1>
@@ -248,5 +250,49 @@ export default function PortalTicketDetailPage() {
         </>
       )}
     </div>
+  );
+}
+
+/**
+ * Conformidad del cliente: confirma que el ticket resuelto quedó bien. Si no
+ * responde en 3 días, la conformidad es tácita; si algo sigue mal, responde en
+ * la conversación y el equipo lo retoma.
+ */
+function ConfirmResolution({ ticketId }: { ticketId: number }) {
+  const [state, setState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle');
+  return (
+    <Card>
+      <CardBody>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="text-sm font-semibold text-slate-900">¿Quedó resuelto?</div>
+            <div className="text-xs text-slate-600">
+              {state === 'done'
+                ? 'Gracias: registramos su conformidad.'
+                : 'Si todo funciona bien, confírmelo. Si algo sigue fallando, escríbanos en la conversación. Sin respuesta en 3 días, lo damos por conforme.'}
+            </div>
+          </div>
+          {state !== 'done' && (
+            <button
+              type="button"
+              disabled={state === 'sending'}
+              className="px-4 py-2 rounded-lg bg-[#053777] text-white text-sm font-medium disabled:opacity-60"
+              onClick={async () => {
+                setState('sending');
+                try {
+                  await portalApi.confirmResolution(ticketId);
+                  setState('done');
+                } catch {
+                  setState('error');
+                }
+              }}
+            >
+              Confirmar que quedó resuelto
+            </button>
+          )}
+        </div>
+        {state === 'error' && <p className="mt-2 text-xs text-red-600">No se pudo registrar. Inténtelo de nuevo en unos minutos.</p>}
+      </CardBody>
+    </Card>
   );
 }

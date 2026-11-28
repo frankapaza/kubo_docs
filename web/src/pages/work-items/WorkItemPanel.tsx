@@ -10,6 +10,7 @@ import ClientSystemSelect from '../dev-connector/ClientSystemSelect';
 import CodeLinksPanel from '../dev-connector/CodeLinksPanel';
 import WorkItemDocumentsPanel from './WorkItemDocumentsPanel';
 import WorkItemConformityPanel from './WorkItemConformityPanel';
+import MinimumDocsCard from '../../components/MinimumDocsCard';
 import WorkItemSpecAssistant from './WorkItemSpecAssistant';
 
 export interface WorkItemPanelProps {
@@ -359,6 +360,11 @@ export default function WorkItemPanel({ workItemId, onClose, onChanged }: WorkIt
             <section>
               <h3 style={{ margin: '0 0 12px', fontSize: 12, fontWeight: 600, color: 'var(--k-muted)' }}>Especificación con IA</h3>
               <WorkItemSpecAssistant item={item} onChanged={reloadAfterChange} />
+            </section>
+
+            <section>
+              <h3 style={{ margin: '0 0 12px', fontSize: 12, fontWeight: 600, color: 'var(--k-muted)' }}>Documentos mínimos</h3>
+              <MinimumDocsCard subject="work-items" id={workItemId} onChanged={reloadAfterChange} />
             </section>
 
             <section>

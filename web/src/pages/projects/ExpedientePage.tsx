@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 
 import { deliverableDocumentApi } from '../../api/deliverable-document.api';
+import { minimumDocsApi } from '../../api/minimum-docs.api';
 import {
   DELIVERABLE_TYPES,
   Deliverable,
@@ -64,6 +65,7 @@ export default function ExpedientePage() {
   const { data, isLoading, error } = useQuery({ queryKey: key, queryFn: () => expedienteApi.get(projectId) });
   const [picked, setPicked] = useState<number | null>(null);
   const [zipping, setZipping] = useState(false);
+  const [tab, setTab] = useState<'entregables' | 'trabajos'>('entregables');
 
   const setWorkType = useMutation({
     mutationFn: (w: WorkType) => expedienteApi.setWorkType(projectId, w),
@@ -153,7 +155,24 @@ export default function ExpedientePage() {
         )}
       </div>
 
-      {!project.workType ? (
+      <div className="flex gap-1 border-b border-slate-200" role="tablist">
+        {([['entregables', 'Entregables del proyecto'], ['trabajos', 'Requerimientos y tickets']] as const).map(([k, label]) => (
+          <button
+            key={k}
+            type="button"
+            role="tab"
+            aria-selected={tab === k}
+            onClick={() => setTab(k)}
+            className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px ${tab === k ? 'border-[#053777] text-[#053777]' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'trabajos' ? (
+        <ProjectWork projectId={projectId} />
+      ) : !project.workType ? (
         <Card>
           <div className="p-6">
             <h2 className="text-lg font-semibold text-slate-900">¿Qué tipo de trabajo es este proyecto?</h2>
@@ -578,3 +597,83 @@ function DeliverablePanel({
   );
 }
 
+
+/** Requerimientos y tickets abiertos del cliente del proyecto, con su avance de documentos mínimos. */
+function ProjectWork({ projectId }: { projectId: number }) {
+  const [filter, setFilter] = useState<'all' | 'RQ' | 'TICKET'>('all');
+  const q = useQuery({ queryKey: ['minimum-docs', 'project', projectId], queryFn: () => minimumDocsApi.forProject(projectId) });
+  if (q.isLoading) return <div className="text-slate-500">Cargando…</div>;
+  if (q.error) return <div className="text-red-600">{errorText(q.error, 'No se pudo cargar la lista.')}</div>;
+  const all = q.data ?? [];
+  const list = all.filter((x) => filter === 'all' || x.type === filter);
+  const incomplete = all.filter((x) => x.done < x.total).length;
+  const barColor = (done: number, total: number) =>
+    done === total ? '#1e7a3c' : done / Math.max(1, total) >= 0.5 ? '#a35c00' : '#b3261e';
+  return (
+    <Card>
+      <div className="p-4 flex flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {([['all', 'Todos'], ['RQ', 'Requerimientos'], ['TICKET', 'Tickets']] as const).map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              onClick={() => setFilter(k)}
+              className={
+                'text-xs rounded-full border px-3 py-1 ' +
+                (filter === k ? 'bg-[#0F2A3D] text-white border-[#0F2A3D]' : 'bg-white text-slate-700 border-slate-300')
+              }
+            >
+              {label}
+            </button>
+          ))}
+          <span className="ml-auto text-xs text-slate-500">
+            {incomplete} de {all.length} abiertos con documentos por completar
+          </span>
+        </div>
+        {list.length === 0 ? (
+          <p className="text-sm text-slate-500">No hay requerimientos ni tickets abiertos de este cliente.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm min-w-[560px]">
+              <thead>
+                <tr className="text-left text-xs text-slate-500 border-b border-slate-100">
+                  <th className="py-2 pr-2 font-medium">Código</th>
+                  <th className="py-2 pr-2 font-medium">Asunto</th>
+                  <th className="py-2 pr-2 font-medium">Estado</th>
+                  <th className="py-2 font-medium">Documentos mínimos</th>
+                </tr>
+              </thead>
+              <tbody>
+                {list.map((x) => {
+                  const href = x.type === 'RQ' ? '/work-items?item=' + x.id : '/tickets/' + x.id;
+                  return (
+                    <tr key={x.type + '-' + x.id} className="border-b border-slate-50">
+                      <td className="py-2 pr-2 whitespace-nowrap">
+                        <Link to={href} className="font-medium hover:underline" style={{ color: x.type === 'RQ' ? '#5b2fb0' : '#053777' }}>
+                          {x.code ?? '#' + x.id}
+                        </Link>
+                        <div className="text-[11px] text-slate-500">{x.type === 'RQ' ? 'Requerimiento' : 'Ticket ' + (x.priority ?? '')}</div>
+                      </td>
+                      <td className="py-2 pr-2">{x.title}</td>
+                      <td className="py-2 pr-2 text-slate-600 whitespace-nowrap">{x.status.replace(/_/g, ' ').toLowerCase()}</td>
+                      <td className="py-2" title={x.missing.length ? 'Falta: ' + x.missing.join(', ') : 'Completo'}>
+                        <div className="flex items-center gap-2">
+                          <div className="w-24 h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                            <div className="h-full" style={{ width: (100 * x.done) / Math.max(1, x.total) + '%', background: barColor(x.done, x.total) }} />
+                          </div>
+                          <span className="text-xs text-slate-600 tabular-nums">
+                            {x.done}/{x.total}
+                          </span>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </Card>
+  );
+}

@@ -181,6 +181,10 @@ export const portalApi = {
   getTicket: (id: number) =>
     portalApiClient.get<PortalTicketDetail>(`/portal/tickets/${id}`).then((r) => r.data),
 
+  /** El cliente confirma que el ticket resuelto quedó bien (conformidad). */
+  confirmResolution: (id: number, note?: string) =>
+    portalApiClient.post<{ ok: true }>(`/portal/tickets/${id}/conformidad`, { note: note || undefined }).then((r) => r.data),
+
   /**
    * Devuelve `PortalCreatedTicket`: el alta trae además el `firstMessageId`
    * contra el que se suben los archivos que el cliente adjuntó al abrir el
