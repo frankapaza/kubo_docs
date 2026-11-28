@@ -22,6 +22,33 @@ export class ExampleProjectService {
     private readonly expediente: ExpedienteService,
   ) {}
 
+  /**
+   * Llena un proyecto existente con el ejemplo del sistema de tickets: solo los
+   * entregables pendientes (sin versiones) y que apliquen; lo trabajado no se
+   * toca. Todo queda en borrador para que el equipo lo revise y apruebe.
+   */
+  async fill(project: Project, actorUserId: number): Promise<{ filled: string[]; skipped: string[] }> {
+    if (!project.workType) {
+      throw new ConflictException({ code: 'INVALID_STATE', message: 'Primero elige el tipo de trabajo del proyecto.' });
+    }
+    const view = await this.expediente.get(project);
+    const filled: string[] = [];
+    const skipped: string[] = [];
+    for (const [type, bodies] of Object.entries(EXAMPLE_DOCS)) {
+      const d = view.deliverables.find((x) => x.type === type && x.fromCatalog);
+      if (!d) continue;
+      if (d.status !== 'PENDIENTE' || d.version) {
+        skipped.push(d.name);
+        continue;
+      }
+      const sections = sectionsFromTemplate(DEFAULT_TEMPLATES[type]).map((s) => ({ ...s, body: bodies[s.title] ?? s.body }));
+      await this.expediente.saveDocument(project, d.id, sections, null, 'Ejemplo del sistema de tickets: revisar y ajustar antes de aprobar', actorUserId);
+      filled.push(d.name);
+    }
+    this.logger.log(`Proyecto ${project.id}: ejemplo aplicado a ${filled.length} entregables.`);
+    return { filled, skipped };
+  }
+
   async create(actorUserId: number): Promise<{ projectId: number; created: boolean }> {
     // El ejemplo se reconoce por código y nombre: un proyecto real con el mismo código no se toma por el ejemplo.
     let code = EXAMPLE_PROJECT.code;

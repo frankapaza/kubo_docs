@@ -102,12 +102,22 @@ function noteOf(raw: unknown): string | null {
 @Controller('example-projects')
 @UseGuards(JwtAuthGuard, StaffOnlyGuard, RolesGuard)
 export class ExampleProjectController {
-  constructor(private readonly example: ExampleProjectService) {}
+  constructor(
+    private readonly example: ExampleProjectService,
+    private readonly projects: ProjectsService,
+  ) {}
 
   @Post('tickets')
   @Roles('ADMIN')
   create(@CurrentUser() user: AuthUser) {
     return this.example.create(user.id);
+  }
+
+  /** Llena el expediente de un proyecto existente con el ejemplo (solo lo pendiente). */
+  @Post('tickets/fill/:projectId')
+  @Roles('ADMIN')
+  async fill(@CurrentUser() user: AuthUser, @Param('projectId', ParseIntPipe) projectId: number) {
+    return this.example.fill(await this.projects.findByIdForUser(projectId, user), user.id);
   }
 }
 
