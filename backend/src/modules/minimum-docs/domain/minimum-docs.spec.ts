@@ -95,3 +95,14 @@ describe('documentos mínimos de un ticket', () => {
     expect(c.items[0]).toMatchObject({ state: 'LISTO' });
   });
 });
+
+describe('ticket reabierto', () => {
+  it('una conformidad dada antes de la resolución vigente no cuenta', () => {
+    const resolvedAt = new Date('2026-11-28T09:00:00Z');
+    const old = row('CONFORMIDAD_CLIENTE', 'LISTO', { byClient: true, updatedAt: new Date('2026-11-20T09:00:00Z') });
+    const c = ticketChecklist(tk({ resolvedAt }) as any, [old] as any, new Date('2026-11-28T10:00:00Z'));
+    expect(c.items.find((i) => i.code === 'CONFORMIDAD_CLIENTE')!.state).toBe('PENDIENTE');
+    const fresh = row('CONFORMIDAD_CLIENTE', 'LISTO', { byClient: true, updatedAt: new Date('2026-11-28T09:30:00Z') });
+    expect(ticketChecklist(tk({ resolvedAt }) as any, [fresh] as any, new Date('2026-11-28T10:00:00Z')).items[3].state).toBe('LISTO');
+  });
+});

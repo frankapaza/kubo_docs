@@ -13,7 +13,7 @@ import { In, Not, Repository } from 'typeorm';
 
 import { IStorageService, STORAGE_SERVICE } from '../audio/interfaces/storage.interface';
 import { sanitizeFilename, toHeaderFilename } from '../ticket-messages/ticket-attachments.service';
-import { Ticket } from '../tickets/entities/ticket.entity';
+import { Ticket, isInternalTicketOrigin } from '../tickets/entities/ticket.entity';
 import { DOC_EXTENSIONS, assertDocAcceptable } from '../work-items/domain/work-item-docs';
 import { WorkItemAttachment } from '../work-items/entities/work-item-attachment.entity';
 import { WorkItem } from '../work-items/entities/work-item.entity';
@@ -21,6 +21,7 @@ import {
   Checklist,
   MarkRow,
   SubjectType,
+  RESET_ON_REOPEN,
   assertComplete,
   definitionFor,
   ticketChecklist,
@@ -129,7 +130,7 @@ export class MinimumDocsService {
     /** El archivo anterior, leído antes de grabar (se borra si se reemplaza). */
     const previousKey = previous?.storageKey ?? null;
     try {
-      await this.repo.save({
+      await this.saveRow({
         ...(previous ?? {}),
         subjectType: subject,
         subjectId: id,
@@ -174,18 +175,27 @@ export class MinimumDocsService {
     return { stream, filename: row.filename, headerFilename: toHeaderFilename(row.filename), mimeType: row.mimeType, size: Number(row.sizeBytes ?? 0) };
   }
 
+  /** Al reabrir un ticket, la conformidad y la evidencia de la solución anterior dejan de valer. */
+  async onTicketReopened(ticketId: number): Promise<void> {
+    const rows = await this.repo.find({ where: { subjectType: 'TICKET', subjectId: ticketId, code: In(RESET_ON_REOPEN) } });
+    for (const r of rows) {
+      await this.repo.delete({ id: r.id });
+      if (r.storageKey) await this.storage.remove(r.storageKey).catch(() => undefined);
+    }
+  }
+
   /** El cliente confirma desde el portal que el ticket quedó resuelto. */
   async clientConfirm(ticketId: number, clientId: number, clientUserId: number, note?: string | null): Promise<Checklist> {
     const t = await this.tickets.findOne({ where: { id: ticketId } });
     // Otro cliente no distingue «no existe» de «no es tuyo».
-    if (!t || Number(t.clientId) !== Number(clientId)) {
+    if (!t || Number(t.clientId) !== Number(clientId) || isInternalTicketOrigin((t as { origin?: string }).origin)) {
       throw new NotFoundException({ code: 'NOT_FOUND', message: 'Ticket no encontrado.' });
     }
     if (t.status !== 'RESUELTO') {
       throw new ConflictException({ code: 'INVALID_STATE', message: 'Solo se confirma un ticket resuelto.' });
     }
     const previous = await this.repo.findOne({ where: { subjectType: 'TICKET', subjectId: ticketId, code: 'CONFORMIDAD_CLIENTE' } });
-    await this.repo.save({
+    await this.saveRow({
       ...(previous ?? {}),
       subjectType: 'TICKET' as const,
       subjectId: ticketId,
@@ -224,6 +234,20 @@ export class MinimumDocsService {
   }
 
   // ------------------------------------------------------------ apoyo
+
+  /** Guarda la marca; si otro pedido la creó a la vez (clave única), la actualiza en vez de fallar. */
+  private async saveRow(row: Partial<MinimumDocument>): Promise<void> {
+    try {
+      await this.repo.save(row);
+    } catch (e) {
+      const dup = (e as { code?: string; driverError?: { code?: string } }).code === 'ER_DUP_ENTRY' ||
+        (e as { driverError?: { code?: string } }).driverError?.code === 'ER_DUP_ENTRY';
+      if (!dup || row.id) throw e;
+      const existing = await this.repo.findOne({ where: { subjectType: row.subjectType, subjectId: row.subjectId, code: row.code } });
+      if (!existing) throw e;
+      await this.repo.save({ ...existing, ...row, id: existing.id });
+    }
+  }
 
   private wiChecklist(wi: WorkItem, rows: MarkRow[], kinds: Set<string>): Checklist {
     return workItemChecklist(

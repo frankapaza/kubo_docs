@@ -91,6 +91,7 @@ export class TicketTransitionsService {
     // Reapertura: se limpia la marca de resolución pero se conserva el texto,
     // para que el técnico lo corrija en vez de reescribirlo desde cero.
     if (isReopen(from, to)) patch.resolvedAt = null;
+    const reopened = isReopen(from, to);
 
     // El reloj solo se detiene en ESPERA_CLIENTE.
     if (to === 'ESPERA_CLIENTE') {
@@ -116,7 +117,7 @@ export class TicketTransitionsService {
     // EntityManager de la transacción (`manager.getRepository`), no de
     // `this.repo`/`this.events` — esos usan su propia conexión y no
     // participarían del commit/rollback.
-    return this.repo.runInTransaction(async (manager) => {
+    const updated = await this.repo.runInTransaction(async (manager) => {
       const ticketRepo = manager.getRepository(Ticket);
       const eventRepo = manager.getRepository(TicketEvent);
 
@@ -136,5 +137,8 @@ export class TicketTransitionsService {
 
       return (await ticketRepo.findOneBy({ id: input.ticketId }))!;
     });
+    // Reabierto: la conformidad y la evidencia de la solución anterior se vuelven a pedir.
+    if (reopened && this.minimumDocs) await this.minimumDocs.onTicketReopened(input.ticketId);
+    return updated;
   }
 }

@@ -128,6 +128,10 @@ function autoTicket(code: string, f: TicketFacts, now: Date): string | null {
 
 function evaluate(defs: DocDefinition[], rows: MarkRow[], auto: (code: string) => string | null): Checklist {
   const byCode = new Map(rows.map((r) => [r.code, r]));
+  return evaluateWith(defs, byCode, auto);
+}
+
+function evaluateWith(defs: DocDefinition[], byCode: Map<string, MarkRow>, auto: (code: string) => string | null): Checklist {
   const items = defs.map<DocItem>((d) => {
     const a = auto(d.code);
     const r = byCode.get(d.code);
@@ -157,8 +161,15 @@ export function ticketDefinitions(priority: string): DocDefinition[] {
 }
 
 export function ticketChecklist(facts: TicketFacts, rows: MarkRow[], now = new Date()): Checklist {
-  return evaluate(ticketDefinitions(facts.priority), rows, (c) => autoTicket(c, facts, now));
+  // La conformidad del cliente vale para la resolución vigente: una dada antes de reabrir no cuenta.
+  const valid = rows.filter(
+    (r) => r.code !== 'CONFORMIDAD_CLIENTE' || (facts.resolvedAt != null && new Date(r.updatedAt).getTime() >= new Date(facts.resolvedAt).getTime()),
+  );
+  return evaluate(ticketDefinitions(facts.priority), valid, (c) => autoTicket(c, facts, now));
 }
+
+/** Lo que se invalida al reabrir un ticket: se vuelve a pedir tras la nueva solución. */
+export const RESET_ON_REOPEN = ['CONFORMIDAD_CLIENTE', 'EVIDENCIA_CORRECCION'];
 
 export function definitionFor(subject: SubjectType, code: string, priority?: string): DocDefinition | undefined {
   const defs = subject === 'WORK_ITEM' ? WORK_ITEM_DOCS : ticketDefinitions(priority ?? 'P1');

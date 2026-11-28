@@ -108,3 +108,21 @@ describe('MinimumDocsService', () => {
     ]);
   });
 });
+
+describe('MinimumDocsService · revisión', () => {
+  it('al reabrir se borran la conformidad y la evidencia (y su archivo)', async () => {
+    const t = make();
+    await t.svc.mark('TICKET', 7, 'EVIDENCIA_CORRECCION', { status: 'LISTO', file: { buffer: PDF, filename: 'ok.pdf' } }, 5);
+    await t.svc.clientConfirm(7, 3, 44, null);
+    expect(t.docs.rows).toHaveLength(2);
+    await t.svc.onTicketReopened(7);
+    expect(t.docs.rows).toHaveLength(0);
+    expect(t.files.size).toBe(0);
+  });
+
+  it('el portal no alcanza un ticket interno (monitoreo) del mismo cliente', async () => {
+    const t = make();
+    (t as any).svc['tickets'].rows.push({ id: 9, clientId: 3, origin: 'MONITOREO', status: 'RESUELTO', priority: 'P3', resolvedAt: new Date() });
+    await expect(t.svc.clientConfirm(9, 3, 44, null)).rejects.toMatchObject({ status: 404 });
+  });
+});

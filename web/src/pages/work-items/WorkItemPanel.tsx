@@ -144,7 +144,10 @@ export default function WorkItemPanel({ workItemId, onClose, onChanged }: WorkIt
   // Tras una escritura exitosa (assign/changePriority), se relee el detalle
   // completo: es la única forma de que el timeline mostrado refleje el
   // evento que el backend acaba de registrar, en vez de simularlo aquí.
+  /** Sube en cada recarga: la tarjeta de documentos mínimos se vuelve a consultar (aceptar, adjuntar, editar criterios). */
+  const [docsVersion, setDocsVersion] = useState(0);
   const reloadAfterChange = async () => {
+    setDocsVersion((v) => v + 1);
     try {
       const data = await workItemsApi.findOne(workItemId);
       setDetail(data);
@@ -364,7 +367,7 @@ export default function WorkItemPanel({ workItemId, onClose, onChanged }: WorkIt
 
             <section>
               <h3 style={{ margin: '0 0 12px', fontSize: 12, fontWeight: 600, color: 'var(--k-muted)' }}>Documentos mínimos</h3>
-              <MinimumDocsCard subject="work-items" id={workItemId} onChanged={reloadAfterChange} />
+              <MinimumDocsCard key={docsVersion} subject="work-items" id={workItemId} onChanged={reloadAfterChange} />
             </section>
 
             <section>
