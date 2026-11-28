@@ -22,6 +22,9 @@ import { ArrowLeftIcon, DownloadIcon, PlusIcon, SaveIcon, SparklesIcon, TrashIco
 import { parseSchedule } from '../../lib/doc-tables';
 import { useAuthedImage } from '../../lib/useAuthedImage';
 import { ParticipantsTools, RolesTools, ScheduleTools, sectionKind } from './SectionHelpers';
+import { ManualStepsTools, TestCasesTools } from './FieldHelpers';
+import ImageAnnotator from '../../components/ImageAnnotator';
+import { ocrImage, useDictation } from '../../lib/field-tools';
 import { askConfirm } from '../../ui/ConfirmDialog';
 import { toast } from '../../ui/Toast';
 
@@ -525,6 +528,9 @@ function SectionEditor(props: {
   const participantsBody = props.allSections.find((x) => sectionKind(x.title, x.body) === 'PARTICIPANTS')?.body ?? null;
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+  const [pendingPhoto, setPendingPhoto] = useState<File | null>(null);
+  const { user: me } = useAuth();
+  const append = (text: string) => props.onChange({ body: s.body.trim() && !/^\s*\[Completar\][^\n]*$/.test(s.body.trim()) ? `${s.body.trimEnd()}\n\n${text}` : text });
   const mine = props.attachments.filter((a) => a.sectionKey === s.key);
   const numbering = useMemo(() => numberAll(props.allSections, props.attachments), [props.allSections, props.attachments]);
 
@@ -580,6 +586,29 @@ function SectionEditor(props: {
           onBody={(body) => props.onChange({ body })}
         />
       )}
+      {kind === 'TEST_CASES' && (
+        <TestCasesTools
+          body={s.body}
+          readOnly={props.readOnly || props.preview}
+          executor={me?.fullName ?? 'Equipo Kubo'}
+          projectId={props.projectId}
+          deliverableId={props.deliverableId}
+          sectionKey={s.key}
+          onBody={(body) => props.onChange({ body })}
+          onAttachmentsChanged={props.onAttachmentsChanged}
+        />
+      )}
+      {kind === 'MANUAL' && props.attachmentsEditable && (
+        <ManualStepsTools
+          body={s.body}
+          readOnly={props.readOnly || props.preview}
+          projectId={props.projectId}
+          deliverableId={props.deliverableId}
+          sectionKey={s.key}
+          onBody={(body) => props.onChange({ body })}
+          onAttachmentsChanged={props.onAttachmentsChanged}
+        />
+      )}
       {kind === 'PARTICIPANTS' && <ParticipantsTools projectId={props.projectId} readOnly={props.readOnly || props.preview} body={s.body} onBody={(body) => props.onChange({ body })} />}
       {kind === 'ROLES' && (
         <RolesTools participantsBody={participantsBody} readOnly={props.readOnly || props.preview} body={s.body} onBody={(body) => props.onChange({ body })} />
@@ -598,7 +627,12 @@ function SectionEditor(props: {
           </div>
         ) : (
           <>
-            {!props.readOnly && <Toolbar target={() => ref.current} onChange={(v) => props.onChange({ body: v })} />}
+            {!props.readOnly && (
+              <div className="flex flex-wrap items-center gap-2">
+                <Toolbar target={() => ref.current} onChange={(v) => props.onChange({ body: v })} />
+                <FieldBar onText={append} />
+              </div>
+            )}
             <textarea
               ref={ref}
               aria-label={`Contenido de ${s.num} ${s.title}`}
@@ -633,24 +667,39 @@ function SectionEditor(props: {
           <input
             ref={fileRef}
             type="file"
-            accept="image/jpeg,image/png"
+            accept="image/jpeg,image/png,image/heic,image/webp"
             className="hidden"
             onChange={async (e) => {
               const f = e.target.files?.[0];
               e.target.value = '';
-              if (!f) return;
-              setUploading(true);
-              try {
-                const blob = f.type === 'image/png' && f.size < 1_500_000 ? f : await compressPhoto(f);
-                await deliverableDocumentApi.addAttachment(props.projectId, props.deliverableId, { file: blob, sectionKey: s.key, place: 'INLINE' });
-                props.onAttachmentsChanged();
-              } catch (err) {
-                toast.error(errorText(err, 'No se pudo adjuntar la imagen.'));
-              } finally {
-                setUploading(false);
-              }
+              if (f) setPendingPhoto(f);
             }}
           />
+          {pendingPhoto && (
+            <ImageAnnotator
+              file={pendingPhoto}
+              onCancel={() => setPendingPhoto(null)}
+              onDone={async ({ blob, caption }) => {
+                setPendingPhoto(null);
+                setUploading(true);
+                try {
+                  const asFile = new File([blob], 'foto.jpg', { type: blob.type || 'image/jpeg' });
+                  const up = asFile.type === 'image/png' && asFile.size < 1_500_000 ? asFile : await compressPhoto(asFile);
+                  await deliverableDocumentApi.addAttachment(props.projectId, props.deliverableId, {
+                    file: up,
+                    sectionKey: s.key,
+                    place: 'INLINE',
+                    caption: caption || undefined,
+                  });
+                  props.onAttachmentsChanged();
+                } catch (err) {
+                  toast.error(errorText(err, 'No se pudo adjuntar la imagen.'));
+                } finally {
+                  setUploading(false);
+                }
+              }}
+            />
+          )}
           <button
             type="button"
             disabled={uploading}
@@ -952,5 +1001,64 @@ function ProposalView({
         </div>
       </div>
     </Card>
+  );
+}
+
+/** Dictado por voz y escaneo de texto (OCR) de una foto: para levantar información en campo. */
+function FieldBar({ onText }: { onText: (text: string) => void }) {
+  const d = useDictation(onText);
+  const scanRef = useRef<HTMLInputElement>(null);
+  const [ocr, setOcr] = useState<number | null>(null);
+  useEffect(() => {
+    if (d.error) toast.warning(d.error);
+  }, [d.error]);
+  return (
+    <div className="flex flex-wrap gap-1">
+      <button
+        type="button"
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => (d.listening ? d.stop() : d.start())}
+        className={`px-2 py-1 text-xs rounded border ${d.listening ? 'border-red-400 bg-red-50 text-red-700' : 'border-slate-200 bg-white hover:bg-slate-50'}`}
+        title="Dictar por voz (español)"
+      >
+        {d.listening ? 'Detener dictado' : 'Dictar'}
+      </button>
+      <input
+        ref={scanRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        className="hidden"
+        onChange={async (e) => {
+          const f = e.target.files?.[0];
+          e.target.value = '';
+          if (!f) return;
+          setOcr(0);
+          try {
+            const text = await ocrImage(f, (p) => setOcr(p));
+            if (text) {
+              onText(text);
+              toast.success('Texto escaneado: revísalo y corrige lo que haga falta.');
+            } else {
+              toast.warning('No se reconoció texto en la foto. Prueba con más luz y el papel derecho.');
+            }
+          } catch {
+            toast.error('No se pudo escanear el texto. Revisa la conexión e inténtalo otra vez.');
+          } finally {
+            setOcr(null);
+          }
+        }}
+      />
+      <button
+        type="button"
+        disabled={ocr !== null}
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => scanRef.current?.click()}
+        className="px-2 py-1 text-xs rounded border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-60"
+        title="Tomar una foto de un documento y convertirla en texto"
+      >
+        {ocr === null ? 'Escanear texto' : `Escaneando… ${Math.round(ocr * 100)} %`}
+      </button>
+    </div>
   );
 }

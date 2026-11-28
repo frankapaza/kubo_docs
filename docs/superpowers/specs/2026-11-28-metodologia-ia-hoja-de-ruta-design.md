@@ -125,3 +125,12 @@ Tres revisiones (metodología e ISO 29110/9001, diseño documental, redacción) 
 - **Bloqueo:** el tablero no mueve a «cerrado» y las transiciones no pasan de «resuelto» a «cerrado» con documentos pendientes (409 con la lista). Cancelar con motivo no se bloquea; el cierre en lote del administrador queda exento (tickets antiguos). El cierre automático al firmar el acta de conformidad también pasa por el bloqueo: si falta algo, el requerimiento queda en pruebas.
 - **Pantallas:** tarjeta «Documentos mínimos» en el panel del requerimiento y en el detalle del ticket; «Confirmar que quedó resuelto» en el portal; pestaña «Requerimientos y tickets» en el expediente (abiertos del cliente del proyecto con su avance).
 - **Pendiente:** matriz de trazabilidad y solicitud de cambio como documentos condicionales; capacitación y prototipos firmados en iPad y portal (siguiente iteración de la entrega 5).
+
+## Entrega 6 — Levantamiento en campo (construida)
+
+Sobre el editor de entregables, pensado para el iPad:
+- **Dictado:** botón «Dictar» en cada sección (reconocimiento de voz del navegador, español de Perú); en iPad también sirve el micrófono del teclado.
+- **Escanear texto (OCR):** foto de un documento en papel → texto en la sección para corregir; tesseract.js en el navegador (la foto no sale del equipo; el motor y el diccionario de español se descargan la primera vez).
+- **Fotos anotadas:** al adjuntar una imagen se puede marcar con lápiz, flecha, recuadro y texto (dedo o Apple Pencil) y escribir su leyenda; se guarda como JPEG.
+- **Pruebas funcionales en sitio:** en la tabla de casos de prueba, ejecución caso por caso (resultado obtenido, aprobado/fallido/bloqueado, foto de evidencia); ejecutor y fecha se completan solos.
+- **Manual con capturas:** «Agregar paso con captura» en «Funcionalidades»: foto o captura anotada + qué hace el usuario → «Paso n» en el texto y la figura en la sección.
