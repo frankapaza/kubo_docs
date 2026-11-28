@@ -64,6 +64,7 @@ export class TicketConclusionService {
         correctiveAction: input.correctiveAction?.trim() || SIN_REGISTRAR,
       });
     }
-    return this.transitions.transition({ ...base, toStatus: 'CERRADO' });
+    // Cierre en lote de tickets antiguos: el administrador asume los documentos mínimos.
+    return this.transitions.transition({ ...base, toStatus: 'CERRADO', skipMinimumDocs: true });
   }
 }

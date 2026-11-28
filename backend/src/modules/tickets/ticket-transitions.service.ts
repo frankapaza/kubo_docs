@@ -1,4 +1,5 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { MinimumDocsService } from '../minimum-docs/minimum-docs.service';
+import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 
 import { TicketsRepository } from './tickets.repository';
 import { TicketEventsService } from './ticket-events.service';
@@ -20,6 +21,8 @@ export interface TransitionInput {
   resolutionMd?: string;
   rootCause?: string;
   correctiveAction?: string;
+  /** Solo el cierre en lote del administrador: no exige documentos mínimos (tickets antiguos). */
+  skipMinimumDocs?: boolean;
 }
 
 /**
@@ -33,6 +36,8 @@ export class TicketTransitionsService {
     private readonly repo: TicketsRepository,
     private readonly events: TicketEventsService,
     private readonly sla: SlaService,
+    /** Bloqueo de cierre por documentos mínimos (opcional solo para las pruebas antiguas). */
+    @Optional() private readonly minimumDocs?: MinimumDocsService,
   ) {}
 
   async transition(input: TransitionInput): Promise<Ticket> {
@@ -42,6 +47,10 @@ export class TicketTransitionsService {
     }
 
     const from = current.status;
+    // Documentos mínimos: cerrar un ticket resuelto exige tenerlos (cancelar con motivo no).
+    if (input.toStatus === 'CERRADO' && from === 'RESUELTO' && !input.skipMinimumDocs && this.minimumDocs) {
+      await this.minimumDocs.assertTicketClosable(input.ticketId);
+    }
     const to = input.toStatus;
 
     assertTransition(from, to);

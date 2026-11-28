@@ -1,3 +1,4 @@
+import { MinimumDocsModule } from '../minimum-docs/minimum-docs.module';
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -52,6 +53,7 @@ import { DocumentsModule } from '../documents/documents.module';
     AIModule,
     TranscriptionsModule,
     DocumentsModule,
+    MinimumDocsModule,
   ],
   providers: [
     TicketSystemGuard,
