@@ -110,6 +110,8 @@ function filenameFrom(header: string | undefined, fallback: string): string {
 
 export const expedienteApi = {
   /** Proyecto de ejemplo (solo administradores): el sistema de tickets documentado con la metodología. */
+  fillWithExample: (projectId: number) =>
+    api.post<{ filled: string[]; skipped: string[] }>(`/example-projects/tickets/fill/${projectId}`).then((r) => r.data),
   createExample: () => api.post<{ projectId: number; created: boolean }>('/example-projects/tickets').then((r) => r.data),
   get: (projectId: number) => api.get<Expediente>(base(projectId)).then((r) => r.data),
   setWorkType: (projectId: number, workType: WorkType) =>
