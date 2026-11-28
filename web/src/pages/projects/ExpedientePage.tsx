@@ -148,9 +148,10 @@ export default function ExpedientePage() {
             )}
           </div>
         </div>
+        <div className="flex flex-wrap items-start gap-2">
         {project.workType && canManageUsers(user) && (
           <Button
-            variant="ghost"
+            variant="secondary"
             onClick={async () => {
               const ok = await askConfirm({
                 title: 'Llenar con el ejemplo',
@@ -176,6 +177,7 @@ export default function ExpedientePage() {
             Descargar expediente (.zip)
           </Button>
         )}
+        </div>
       </div>
 
       <div className="flex gap-1 border-b border-slate-200" role="tablist">
