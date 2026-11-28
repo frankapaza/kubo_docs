@@ -350,6 +350,12 @@ export default function TicketDetailPage() {
             </section>
           )}
 
+          {/* Documentos mínimos: lo que falta para poder cerrar, a la vista junto a la solución. */}
+          <section style={cardStyle}>
+            <h2 style={{ margin: '0 0 12px', fontSize: 13, fontWeight: 600 }}>Documentos mínimos para cerrar</h2>
+            <MinimumDocsCard key={ticket.status} subject="tickets" id={id} />
+          </section>
+
           <TicketThread
             ticketId={id}
             ticketStatus={ticket.status}
@@ -538,10 +544,6 @@ export default function TicketDetailPage() {
 
           <TicketSlaClock ticket={ticket} />
 
-          <section>
-            <h3 style={{ margin: '0 0 10px', fontSize: 12, fontWeight: 600, color: 'var(--k-muted)' }}>Documentos mínimos</h3>
-            <MinimumDocsCard key={ticket.status} subject="tickets" id={id} />
-          </section>
         </div>
       </div>
 
