@@ -112,6 +112,8 @@ services:
       - ./backend/sql/migrations/045_participantes_telefono.sql:/docker-entrypoint-initdb.d/045_participantes_telefono.sql:ro
       # La 046: vínculo del acta con su entregable del expediente.
       - ./backend/sql/migrations/046_acta_expediente.sql:/docker-entrypoint-initdb.d/046_acta_expediente.sql:ro
+      # La 047: documentos mínimos de requerimientos y tickets (bloqueo de cierre).
+      - ./backend/sql/migrations/047_documentos_minimos.sql:/docker-entrypoint-initdb.d/047_documentos_minimos.sql:ro
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p$$MYSQL_ROOT_PASSWORD"]
       interval: 10s

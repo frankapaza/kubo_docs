@@ -1,3 +1,4 @@
+import { MinimumDocsModule } from '../minimum-docs/minimum-docs.module';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
@@ -17,7 +18,7 @@ import { ClientsModule } from '../clients/clients.module';
 import { StorageModule } from '../../common/storage/storage.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([WorkItem, WorkItemEvent, WorkItemAttachment]), ClientsModule, StorageModule],
+  imports: [TypeOrmModule.forFeature([WorkItem, WorkItemEvent, WorkItemAttachment]), ClientsModule, StorageModule, MinimumDocsModule],
   controllers: [WorkItemsController, WorkItemDocumentsController],
   providers: [
     WorkItemsRepository,

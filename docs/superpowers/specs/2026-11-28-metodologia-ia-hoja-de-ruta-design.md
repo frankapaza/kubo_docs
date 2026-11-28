@@ -116,3 +116,12 @@ Tres revisiones (metodología e ISO 29110/9001, diseño documental, redacción) 
 - **Acta de reunión:** objetivo, resumen, participantes, temas, desarrollo, acuerdos y compromisos en tabla, próxima reunión; sin IA, la transcripción va como anexo. La IA redacta en registro formal, sin emojis ni anglicismos, y no inventa fechas.
 - **Para la entrega 5 (documentos mínimos):** requerimiento + matriz de trazabilidad y solicitud de cambio si cambia el alcance; ticket + evidencia de regresión y solicitud de pase si hubo cambio de código; P1 + comunicación al cliente.
 - **Pendiente (bajo):** «obligatorio si ocurre» para solicitudes de cambio y actas de reunión; seguimiento de compromisos de la reunión anterior; fuente tipográfica con Unicode completo.
+
+## Entrega 5 — Documentos mínimos y bloqueo de cierre (construida)
+
+- **Requerimiento (6):** especificación y criterios (se deduce: descripción + criterios), aprobación con fecha comprometida (se deduce al aceptar), evidencia de pruebas, manual de usuario (puede «no aplicar»), solicitud de pase a producción, acta de conformidad (se deduce del acta firmada).
+- **Ticket (4, P1 + 1):** registro (automático), informe de solución (se deduce de solución + causa raíz + acción correctiva), evidencia de la corrección, conformidad del cliente (botón en el portal; tácita a los 3 días en «resuelto»); P1: informe del incidente.
+- Lo que no se deduce se marca con archivo (PDF, Word, imagen; 15 MB) o nota, o «no aplica» con motivo (migración 047, tabla `minimum_documents`).
+- **Bloqueo:** el tablero no mueve a «cerrado» y las transiciones no pasan de «resuelto» a «cerrado» con documentos pendientes (409 con la lista). Cancelar con motivo no se bloquea; el cierre en lote del administrador queda exento (tickets antiguos). El cierre automático al firmar el acta de conformidad también pasa por el bloqueo: si falta algo, el requerimiento queda en pruebas.
+- **Pantallas:** tarjeta «Documentos mínimos» en el panel del requerimiento y en el detalle del ticket; «Confirmar que quedó resuelto» en el portal; pestaña «Requerimientos y tickets» en el expediente (abiertos del cliente del proyecto con su avance).
+- **Pendiente:** matriz de trazabilidad y solicitud de cambio como documentos condicionales; capacitación y prototipos firmados en iPad y portal (siguiente iteración de la entrega 5).

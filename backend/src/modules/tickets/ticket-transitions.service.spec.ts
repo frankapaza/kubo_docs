@@ -251,3 +251,35 @@ describe('transition', () => {
     expect(eventRepoStub.save).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('transition · documentos mínimos', () => {
+  const resolved = () =>
+    ticketRow({ status: 'RESUELTO', resolutionMd: 'ok', rootCause: 'x', correctiveAction: 'y', resolvedAt: new Date() } as any);
+
+  it('cerrar un ticket resuelto pide los documentos mínimos', async () => {
+    const t = makeService(resolved());
+    const gate = { assertTicketClosable: jest.fn().mockRejectedValue(Object.assign(new Error('falta evidencia'), { status: 409 })) };
+    const service = new TicketTransitionsService(t.repo as any, t.events as any, t.sla as any, gate as any);
+    await expect(service.transition({ ticketId: 1, actorUserId: 5, toStatus: 'CERRADO' })).rejects.toThrow(/falta evidencia/);
+    expect(t.ticketRepoStub.update).not.toHaveBeenCalled();
+  });
+
+  it('el cierre en lote del administrador no lo pide; cancelar con motivo tampoco', async () => {
+    const gate = { assertTicketClosable: jest.fn() };
+    const t = makeService(resolved());
+    await new TicketTransitionsService(t.repo as any, t.events as any, t.sla as any, gate as any).transition({
+      ticketId: 1,
+      actorUserId: 5,
+      toStatus: 'CERRADO',
+      skipMinimumDocs: true,
+    });
+    const c = makeService(ticketRow({ status: 'NUEVO' }));
+    await new TicketTransitionsService(c.repo as any, c.events as any, c.sla as any, gate as any).transition({
+      ticketId: 1,
+      actorUserId: 5,
+      toStatus: 'CERRADO',
+      reason: 'Duplicado del ticket 10',
+    });
+    expect(gate.assertTicketClosable).not.toHaveBeenCalled();
+  });
+});

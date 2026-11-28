@@ -141,3 +141,17 @@ describe('WorkItemConformityService: al firmar', () => {
     service.onModuleDestroy();
   });
 });
+
+describe('WorkItemConformityService: firma con documentos mínimos pendientes', () => {
+  const firmado = { id: 70, fullName: 'Ana Pérez', conformityStatus: 'SIGNED', signedAt: new Date() };
+
+  it('la firma queda registrada y, si el cierre se bloquea, se deja constancia de qué falta', async () => {
+    const { ConflictException } = await import('@nestjs/common');
+    const t = build({ rq: { conformityDocumentId: 90 }, sigs: [firmado] }) as any;
+    t.board.move.mockRejectedValueOnce(new ConflictException({ code: 'MINIMUM_DOCS_MISSING', message: 'No se puede cerrar el requerimiento: falta evidencia de pruebas.' }));
+    await t.service.handleSigned(90);
+    const reasons = t.events.record.mock.calls.map((c: any[]) => c[0].reason);
+    expect(reasons[0]).toMatch(/Ana Pérez firmó el acta de conformidad/);
+    expect(reasons[1]).toMatch(/no se cerró\. No se puede cerrar el requerimiento: falta evidencia de pruebas/);
+  });
+});

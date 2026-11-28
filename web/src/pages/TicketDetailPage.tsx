@@ -12,6 +12,7 @@ import TicketTimeline from './tickets/TicketTimeline';
 import TicketSlaClock from './tickets/TicketSlaClock';
 import CodeLinksPanel from './dev-connector/CodeLinksPanel';
 import ResolveDialog from './tickets/ResolveDialog';
+import MinimumDocsCard from '../components/MinimumDocsCard';
 import AssignDialog from './tickets/AssignDialog';
 import OverridePriorityDialog from './tickets/OverridePriorityDialog';
 import ChangeClientDialog from './tickets/ChangeClientDialog';
@@ -536,6 +537,11 @@ export default function TicketDetailPage() {
           </section>
 
           <TicketSlaClock ticket={ticket} />
+
+          <section>
+            <h3 style={{ margin: '0 0 10px', fontSize: 12, fontWeight: 600, color: 'var(--k-muted)' }}>Documentos mínimos</h3>
+            <MinimumDocsCard key={ticket.status} subject="tickets" id={id} />
+          </section>
         </div>
       </div>
 

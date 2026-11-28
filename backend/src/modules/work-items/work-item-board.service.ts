@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { MinimumDocsService } from '../minimum-docs/minimum-docs.service';
+import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 
 import { WorkItemsRepository } from './work-items.repository';
 import { WorkItemEventsService } from './work-item-events.service';
@@ -38,6 +39,8 @@ export class WorkItemBoardService {
   constructor(
     private readonly repo: WorkItemsRepository,
     private readonly events: WorkItemEventsService,
+    /** Bloqueo de cierre por documentos mínimos (opcional solo para las pruebas antiguas). */
+    @Optional() private readonly minimumDocs?: MinimumDocsService,
   ) {}
 
   private async findOrFail(id: number): Promise<WorkItem> {
@@ -82,6 +85,11 @@ export class WorkItemBoardService {
       // aceptó todavía no está en ninguna columna, y arrastrarlo se saltaría la
       // aceptación — el único sitio donde se fija la fecha comprometida.
       assertMovable(from);
+
+      // Documentos mínimos: no se cierra sin ellos (o «no aplica» con motivo).
+      if (to === 'CERRADO' && from !== 'CERRADO' && this.minimumDocs) {
+        await this.minimumDocs.assertWorkItemClosable(input.workItemId);
+      }
 
       // Cuando `toStatus` coincide con el estado actual es una simple
       // reordenación dentro de la columna (spec, "el orden dentro de la

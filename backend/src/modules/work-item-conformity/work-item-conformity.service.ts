@@ -239,16 +239,7 @@ export class WorkItemConformityService implements OnModuleInit, OnModuleDestroy 
     await this.docOrm.update(documentId, { status: 'SIGNED' });
 
     const firmantes = sigs.map((s) => s.fullName).join(', ');
-    if (!CERRADOS.includes(item.status)) {
-      const actor = Number(doc.createdBy ?? item.createdBy ?? item.assigneeUserId ?? 0);
-      await this.board.move({
-        workItemId: Number(item.id),
-        actorUserId: actor,
-        toStatus: 'CERRADO',
-        toIndex: 0,
-        reason: `Acta de conformidad firmada por ${firmantes}.`,
-      });
-    }
+    // La firma se registra antes de intentar cerrar: si el cierre se bloquea, no se pierde.
     await this.events.record({
       workItemId: Number(item.id),
       type: 'COMMENT',
@@ -256,6 +247,29 @@ export class WorkItemConformityService implements OnModuleInit, OnModuleDestroy 
       reason: `${firmantes} firmó el acta de conformidad. El PDF firmado quedó en Documentos.`,
       payload: { conformityDocumentId: documentId },
     });
+    if (!CERRADOS.includes(item.status)) {
+      const actor = Number(doc.createdBy ?? item.createdBy ?? item.assigneeUserId ?? 0);
+      try {
+        await this.board.move({
+          workItemId: Number(item.id),
+          actorUserId: actor,
+          toStatus: 'CERRADO',
+          toIndex: 0,
+          reason: `Acta de conformidad firmada por ${firmantes}.`,
+        });
+      } catch (e) {
+        // Documentos mínimos pendientes: el requerimiento queda en pruebas y se deja constancia de qué falta.
+        if (!(e instanceof ConflictException)) throw e;
+        const body = e.getResponse() as { message?: string };
+        await this.events.record({
+          workItemId: Number(item.id),
+          type: 'COMMENT',
+          actorUserId: null,
+          reason: `El acta quedó firmada, pero el requerimiento no se cerró. ${body?.message ?? ''}`.trim(),
+          payload: { conformityDocumentId: documentId, blockedBy: 'MINIMUM_DOCS' },
+        });
+      }
+    }
   }
 
   private async itemOrFail(id: number): Promise<WorkItem> {

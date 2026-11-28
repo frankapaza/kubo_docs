@@ -1,4 +1,5 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { MinimumDocsService } from '../minimum-docs/minimum-docs.service';
+import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 
 import { TicketsRepository } from './tickets.repository';
 import { TicketEventsService } from './ticket-events.service';
@@ -20,6 +21,8 @@ export interface TransitionInput {
   resolutionMd?: string;
   rootCause?: string;
   correctiveAction?: string;
+  /** Solo el cierre en lote del administrador: no exige documentos mínimos (tickets antiguos). */
+  skipMinimumDocs?: boolean;
 }
 
 /**
@@ -33,6 +36,8 @@ export class TicketTransitionsService {
     private readonly repo: TicketsRepository,
     private readonly events: TicketEventsService,
     private readonly sla: SlaService,
+    /** Bloqueo de cierre por documentos mínimos (opcional solo para las pruebas antiguas). */
+    @Optional() private readonly minimumDocs?: MinimumDocsService,
   ) {}
 
   async transition(input: TransitionInput): Promise<Ticket> {
@@ -42,6 +47,10 @@ export class TicketTransitionsService {
     }
 
     const from = current.status;
+    // Documentos mínimos: cerrar un ticket resuelto exige tenerlos (cancelar con motivo no).
+    if (input.toStatus === 'CERRADO' && from === 'RESUELTO' && !input.skipMinimumDocs && this.minimumDocs) {
+      await this.minimumDocs.assertTicketClosable(input.ticketId);
+    }
     const to = input.toStatus;
 
     assertTransition(from, to);
@@ -82,6 +91,7 @@ export class TicketTransitionsService {
     // Reapertura: se limpia la marca de resolución pero se conserva el texto,
     // para que el técnico lo corrija en vez de reescribirlo desde cero.
     if (isReopen(from, to)) patch.resolvedAt = null;
+    const reopened = isReopen(from, to);
 
     // El reloj solo se detiene en ESPERA_CLIENTE.
     if (to === 'ESPERA_CLIENTE') {
@@ -107,7 +117,7 @@ export class TicketTransitionsService {
     // EntityManager de la transacción (`manager.getRepository`), no de
     // `this.repo`/`this.events` — esos usan su propia conexión y no
     // participarían del commit/rollback.
-    return this.repo.runInTransaction(async (manager) => {
+    const updated = await this.repo.runInTransaction(async (manager) => {
       const ticketRepo = manager.getRepository(Ticket);
       const eventRepo = manager.getRepository(TicketEvent);
 
@@ -127,5 +137,8 @@ export class TicketTransitionsService {
 
       return (await ticketRepo.findOneBy({ id: input.ticketId }))!;
     });
+    // Reabierto: la conformidad y la evidencia de la solución anterior se vuelven a pedir.
+    if (reopened && this.minimumDocs) await this.minimumDocs.onTicketReopened(input.ticketId);
+    return updated;
   }
 }

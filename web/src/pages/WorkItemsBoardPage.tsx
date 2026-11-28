@@ -110,7 +110,7 @@ export default function WorkItemsBoardPage() {
   const [clients, setClients] = useState<Client[]>([]);
   const [agents, setAgents] = useState<SupportAgentView[]>([]);
   const [usersById, setUsersById] = useState<Map<number, string>>(new Map());
-  const [openItemId, setOpenItemId] = useState<number | null>(null);
+  const [openItemId, setOpenItemId] = useState<number | null>(() => Number(searchParams.get('item')) || null);
   // Sube cada vez que el panel cambia algo, para que la bandeja de
   // solicitados también se recargue (aceptar, pedir detalle desde el panel).
   const [inboxKey, setInboxKey] = useState(0);

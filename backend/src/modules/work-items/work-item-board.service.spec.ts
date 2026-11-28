@@ -306,3 +306,23 @@ describe('changePriority', () => {
     );
   });
 });
+
+describe('move · documentos mínimos', () => {
+  it('cerrar pide los documentos mínimos y no cierra si faltan', async () => {
+    const t = makeService(item({ status: 'PRUEBAS' }), { CERRADO: [] });
+    const gate = { assertWorkItemClosable: jest.fn().mockRejectedValue(Object.assign(new Error('falta acta'), { status: 409 })) };
+    const service = new WorkItemBoardService(t.repo as any, t.events as any, gate as any);
+    await expect(service.move({ workItemId: 2, actorUserId: 5, toStatus: 'CERRADO', toIndex: 0 })).rejects.toThrow(/falta acta/);
+    expect(gate.assertWorkItemClosable).toHaveBeenCalledWith(2);
+    expect(t.patches).toHaveLength(0);
+  });
+
+  it('mover a otra columna o reordenar dentro de «cerrado» no lo pide', async () => {
+    const gate = { assertWorkItemClosable: jest.fn() };
+    const a = makeService(item({ status: 'PENDIENTE' }), { EN_PROCESO: [] });
+    await new WorkItemBoardService(a.repo as any, a.events as any, gate as any).move({ workItemId: 2, actorUserId: 5, toStatus: 'EN_PROCESO', toIndex: 0 });
+    const b = makeService(item({ status: 'CERRADO' }), { CERRADO: [item({ status: 'CERRADO' })] });
+    await new WorkItemBoardService(b.repo as any, b.events as any, gate as any).move({ workItemId: 2, actorUserId: 5, toStatus: 'CERRADO', toIndex: 0 });
+    expect(gate.assertWorkItemClosable).not.toHaveBeenCalled();
+  });
+});
