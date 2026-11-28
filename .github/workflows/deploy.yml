@@ -198,7 +198,8 @@ jobs:
                      042_reunion_ipad \
                      043_expediente_proyecto \
                      044_editor_entregables \
-                     045_participantes_telefono; do
+                     045_participantes_telefono \
+                     046_acta_expediente; do
               echo "--- $m"
               sql_file "backend/sql/migrations/$m.sql"
             done

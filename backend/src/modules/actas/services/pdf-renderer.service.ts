@@ -14,6 +14,17 @@ export interface PdfRenderContext {
   annexes?: ActaAnnex[];
   emisor?: WorkspaceSetting | null;
   emisorLogoBuffer?: Buffer | null;
+  /** Nomenclatura del expediente (KUBO-COB-0015-ACT-REU V1.0), si el acta se lleva al expediente. */
+  nomenclature?: string | null;
+  /** Historial de revisiones del acta (elaborado, aprobado, firmado). */
+  history?: ActaHistoryRow[];
+}
+
+export interface ActaHistoryRow {
+  action: string;
+  actor: string;
+  date: Date | string;
+  detail: string;
 }
 
 const COLORS = {
@@ -140,7 +151,7 @@ export class PdfRendererService {
       .font('Helvetica')
       .fontSize(9)
       .text(
-        `Acta #${ctx.acta.id}  ·  Versión ${ctx.acta.version}  ·  Estado: ${
+        `${ctx.nomenclature ?? `Acta #${ctx.acta.id}  ·  Versión ${ctx.acta.version}`}  ·  Estado: ${
           STATUS_LABEL[ctx.acta.status] ?? ctx.acta.status
         }`,
         titleX,
@@ -182,6 +193,21 @@ export class PdfRendererService {
       .stroke();
     doc.y = y + 10;
     doc.x = doc.page.margins.left;
+    if (ctx.history?.length) this.drawHistory(doc, ctx.history);
+  }
+
+  /** Historial de revisiones, como en los demás documentos de la metodología. */
+  private drawHistory(doc: PDFKit.PDFDocument, rows: ActaHistoryRow[]) {
+    const esc = (s: string) => s.replace(/[|\r\n]+/g, ' ').trim() || '—';
+    doc.font('Helvetica-Bold').fontSize(9).fillColor(COLORS.primary).text('HISTORIAL DE REVISIONES', doc.page.margins.left, doc.y);
+    doc.moveDown(0.3);
+    doc.fillColor(COLORS.ink);
+    this.drawTable(doc, [
+      '| Acción | Responsable | Fecha | Detalle |',
+      '| --- | --- | --- | --- |',
+      ...rows.map((r) => `| ${esc(r.action)} | ${esc(r.actor)} | ${new Date(r.date).toLocaleDateString('es-PE')} | ${esc(r.detail)} |`),
+    ]);
+    doc.moveDown(0.6);
   }
 
   private drawBody(doc: PDFKit.PDFDocument, markdown: string) {
