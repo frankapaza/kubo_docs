@@ -122,3 +122,53 @@ export function rolesFromParticipants(people: PersonRow[]): string {
     ...people.map((p) => `| ${cell(p.role) || '[Completar]'} | ${cell(p.name)} | ${cell(p.email) || '—'} |`),
   ].join('\n');
 }
+
+// ---------------------------------------------------------------- tabla genérica
+
+export interface GenericTable {
+  header: string[];
+  rows: string[][];
+}
+
+/** La primera tabla cuyo encabezado cumple `test`, con sus filas (sin la línea separadora). */
+export function parseTable(body: string, test: (header: string[]) => boolean): GenericTable | null {
+  const lines = body.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    if (!lines[i].trim().startsWith('|')) continue;
+    const header = splitRow(lines[i]);
+    let e = i + 1;
+    while (e < lines.length && lines[e].trim().startsWith('|')) e++;
+    if (test(header.map((h) => h.toLowerCase()))) {
+      const rows = lines
+        .slice(i + 1, e)
+        .map(splitRow)
+        .filter((r) => !isSeparator(r))
+        .map((r) => Array.from({ length: header.length }, (_, k) => (r[k] ?? '').replace(/^—$/, '')));
+      return { header, rows };
+    }
+    i = e - 1;
+  }
+  return null;
+}
+
+/** Reemplaza esa misma tabla dentro del texto, sin tocar lo demás. */
+export function replaceTable(body: string, test: (header: string[]) => boolean, table: GenericTable): string {
+  const lines = body.split(/\r?\n/);
+  const md = [
+    `| ${table.header.join(' | ')} |`,
+    `| ${table.header.map(() => '---').join(' | ')} |`,
+    ...table.rows.map((r) => `| ${r.map((c) => cell(c) || '—').join(' | ')} |`),
+  ].join('\n');
+  for (let i = 0; i < lines.length; i++) {
+    if (!lines[i].trim().startsWith('|')) continue;
+    const header = splitRow(lines[i]);
+    let e = i + 1;
+    while (e < lines.length && lines[e].trim().startsWith('|')) e++;
+    if (test(header.map((h) => h.toLowerCase()))) return [...lines.slice(0, i), md, ...lines.slice(e)].join('\n');
+    i = e - 1;
+  }
+  return body.trim() ? `${body.trimEnd()}\n\n${md}` : md;
+}
+
+/** Tabla de casos de prueba: tiene «Esperado», «Obtenido» y «Estado». */
+export const isTestCasesHeader = (h: string[]) => h.some((x) => x.startsWith('esperado')) && h.some((x) => x.startsWith('obtenido')) && h.some((x) => x === 'estado');

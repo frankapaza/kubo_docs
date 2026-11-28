@@ -7,6 +7,8 @@ import { participantsApi } from '../../api/participants.api';
 import { Button } from '../../components/ui/Button';
 import { PlusIcon, TrashIcon, UploadIcon } from '../../components/ui/Icon';
 import {
+  isTestCasesHeader,
+  parseTable,
   ScheduleRow,
   drawable,
   parseParticipants,
@@ -22,11 +24,13 @@ function errorText(e: unknown, fallback: string): string {
   return Array.isArray(m) ? m.join(' ') : m ?? fallback;
 }
 
-export type SectionKind = 'SCHEDULE' | 'PARTICIPANTS' | 'ROLES' | null;
+export type SectionKind = 'SCHEDULE' | 'TEST_CASES' | 'MANUAL' | 'PARTICIPANTS' | 'ROLES' | null;
 
 /** Qué ayuda lleva una sección, por su título o por la tabla que ya tiene. */
 export function sectionKind(title: string, body: string): SectionKind {
   if (/^\s*\|\s*actividad\s*\|\s*responsable\s*\|\s*inicio\s*\|\s*fin\s*\|/im.test(body) || /cronograma|fases e hitos/i.test(title)) return 'SCHEDULE';
+  if (parseTable(body, isTestCasesHeader)) return 'TEST_CASES';
+  if (/funcionalidades|paso a paso/i.test(title)) return 'MANUAL';
   if (/participantes|asistentes/i.test(title)) return 'PARTICIPANTS';
   if (/roles?\b|responsables/i.test(title)) return 'ROLES';
   return null;
