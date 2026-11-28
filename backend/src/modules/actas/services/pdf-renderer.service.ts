@@ -4,6 +4,8 @@ import { Acta } from '../entities/acta.entity';
 import { ActaSignature } from '../entities/acta-signature.entity';
 import { ActaAnnex } from '../entities/acta-annex.entity';
 import { WorkspaceSetting } from '../../workspace/entities/workspace-setting.entity';
+import { MarkdownPdf, sanitizePdfText } from '../../../common/pdf/markdown-pdf.helper';
+import { isDecodablePng } from '../../projects/expediente/image-check';
 
 export interface PdfRenderContext {
   acta: Acta;
@@ -94,21 +96,19 @@ export class PdfRendererService {
     });
   }
 
+  /** El mismo generador de Markdown que los demás PDF (un arreglo allí llega aquí). */
+  private readonly md = new MarkdownPdf();
+
   private contentWidth(doc: PDFKit.PDFDocument): number {
-    return doc.page.width - doc.page.margins.left - doc.page.margins.right;
+    return this.md.contentWidth(doc);
   }
 
   private strip(s: string): string {
-    return s
-      .replace(/\*\*(.+?)\*\*/g, '$1')
-      .replace(/\*(.+?)\*/g, '$1')
-      .replace(/`(.+?)`/g, '$1');
+    return this.md.strip(s);
   }
 
   private ensureSpace(doc: PDFKit.PDFDocument, needed: number): void {
-    if (doc.y + needed > doc.page.height - doc.page.margins.bottom) {
-      doc.addPage();
-    }
+    this.md.ensureSpace(doc, needed);
   }
 
   private drawHeader(doc: PDFKit.PDFDocument, ctx: PdfRenderContext) {
@@ -173,7 +173,7 @@ export class PdfRendererService {
     const meta: string[] = [];
     if (ctx.projectName) meta.push(`Proyecto: ${ctx.projectName}`);
     if (ctx.acta.approvedAt) {
-      meta.push(`Aprobada: ${new Date(ctx.acta.approvedAt).toLocaleString('es-PE')}`);
+      meta.push(`Aprobada: ${fmt(ctx.acta.approvedAt)}`);
     }
     if (meta.length > 0) {
       doc
@@ -205,229 +205,43 @@ export class PdfRendererService {
     this.drawTable(doc, [
       '| Acción | Responsable | Fecha | Detalle |',
       '| --- | --- | --- | --- |',
-      ...rows.map((r) => `| ${esc(r.action)} | ${esc(r.actor)} | ${new Date(r.date).toLocaleDateString('es-PE')} | ${esc(r.detail)} |`),
+      ...rows.map((r) => `| ${esc(r.action)} | ${esc(r.actor)} | ${new Date(r.date).toLocaleDateString('es-PE', { timeZone: 'America/Lima' })} | ${esc(r.detail)} |`),
     ]);
     doc.moveDown(0.6);
   }
 
   private drawBody(doc: PDFKit.PDFDocument, markdown: string) {
-    const lines = markdown.replace(/\r\n/g, '\n').split('\n');
-    const cw = this.contentWidth(doc);
-
-    const isBlock = (t: string) =>
-      t.startsWith('#') ||
-      t.startsWith('|') ||
-      /^(-|\*|\+)\s+/.test(t) ||
-      /^\d+\.\s+/.test(t) ||
-      /^(-{3,}|_{3,}|\*{3,})$/.test(t);
-
-    let i = 0;
-    while (i < lines.length) {
-      const l = lines[i];
-      const t = l.trim();
-
-      if (!t) {
-        doc.moveDown(0.35);
-        i++;
-        continue;
-      }
-
-      if (t.startsWith('# ')) {
-        this.ensureSpace(doc, 28);
-        doc
-          .fillColor(COLORS.ink)
-          .font('Helvetica-Bold')
-          .fontSize(15)
-          .text(this.strip(t.slice(2)), { width: cw });
-        doc.moveDown(0.25);
-        i++;
-        continue;
-      }
-      if (t.startsWith('## ')) {
-        this.ensureSpace(doc, 22);
-        doc.moveDown(0.15);
-        doc
-          .fillColor(COLORS.ink)
-          .font('Helvetica-Bold')
-          .fontSize(12)
-          .text(this.strip(t.slice(3)), { width: cw });
-        doc.moveDown(0.15);
-        i++;
-        continue;
-      }
-      if (t.startsWith('### ')) {
-        this.ensureSpace(doc, 18);
-        doc
-          .fillColor(COLORS.ink)
-          .font('Helvetica-Bold')
-          .fontSize(10.5)
-          .text(this.strip(t.slice(4)), { width: cw });
-        doc.moveDown(0.1);
-        i++;
-        continue;
-      }
-      if (/^(-{3,}|_{3,}|\*{3,})$/.test(t)) {
-        this.ensureSpace(doc, 10);
-        const y = doc.y + 3;
-        doc
-          .strokeColor(COLORS.border)
-          .lineWidth(0.5)
-          .moveTo(doc.page.margins.left, y)
-          .lineTo(doc.page.width - doc.page.margins.right, y)
-          .stroke();
-        doc.y = y + 8;
-        i++;
-        continue;
-      }
-      if (t.startsWith('|')) {
-        const tableLines: string[] = [];
-        while (i < lines.length && lines[i].trim().startsWith('|')) {
-          tableLines.push(lines[i]);
-          i++;
-        }
-        this.drawTable(doc, tableLines);
-        doc.moveDown(0.3);
-        continue;
-      }
-      if (/^(-|\*|\+)\s+/.test(t)) {
-        doc.fillColor(COLORS.ink).font('Helvetica').fontSize(10);
-        while (i < lines.length && /^(-|\*|\+)\s+/.test(lines[i].trim())) {
-          const item = lines[i].trim().replace(/^(-|\*|\+)\s+/, '');
-          const text = this.strip(item);
-          const x = doc.page.margins.left + 6;
-          const h = doc.heightOfString(text, { width: cw - 18 }) + 2;
-          this.ensureSpace(doc, h);
-          const y = doc.y;
-          doc.text('•', x, y, { lineBreak: false });
-          doc.text(text, x + 12, y, { width: cw - 18, align: 'left' });
-          i++;
-        }
-        doc.moveDown(0.2);
-        continue;
-      }
-      if (/^\d+\.\s+/.test(t)) {
-        doc.fillColor(COLORS.ink).font('Helvetica').fontSize(10);
-        let n = 1;
-        while (i < lines.length && /^\d+\.\s+/.test(lines[i].trim())) {
-          const item = lines[i].trim().replace(/^\d+\.\s+/, '');
-          const text = this.strip(item);
-          const x = doc.page.margins.left + 6;
-          const h = doc.heightOfString(text, { width: cw - 22 }) + 2;
-          this.ensureSpace(doc, h);
-          const y = doc.y;
-          doc.text(`${n}.`, x, y, { lineBreak: false });
-          doc.text(text, x + 16, y, { width: cw - 22, align: 'left' });
-          n++;
-          i++;
-        }
-        doc.moveDown(0.2);
-        continue;
-      }
-
-      const para: string[] = [];
-      while (i < lines.length && lines[i].trim() && !isBlock(lines[i].trim())) {
-        para.push(lines[i].trim());
-        i++;
-      }
-      const text = this.strip(para.join(' '));
-      const h = doc.heightOfString(text, { width: cw }) + 2;
-      this.ensureSpace(doc, h);
-      doc
-        .fillColor(COLORS.ink)
-        .font('Helvetica')
-        .fontSize(10)
-        .text(text, doc.page.margins.left, doc.y, { width: cw, align: 'justify' });
-      doc.moveDown(0.3);
-    }
+    this.md.drawBody(doc, markdown);
   }
 
   private drawTable(doc: PDFKit.PDFDocument, lines: string[]) {
-    const rows = lines
-      .map((l) => l.trim())
-      .filter((l) => l.startsWith('|'))
-      .map((l) =>
-        l
-          .replace(/^\|/, '')
-          .replace(/\|$/, '')
-          .split('|')
-          .map((c) => c.trim()),
-      );
-    if (rows.length === 0) return;
-    const isSep = (r: string[]) => r.every((c) => /^:?-+:?$/.test(c));
-    const header = rows[0];
-    const body = rows.length > 1 && isSep(rows[1]) ? rows.slice(2) : rows.slice(1);
-    const ncols = header.length;
-    if (ncols === 0) return;
-    const startX = doc.page.margins.left;
-    const tableWidth = this.contentWidth(doc);
-    const colW = tableWidth / ncols;
-    const pad = 6;
-
-    const headerHeight = 22;
-    this.ensureSpace(doc, headerHeight + 24);
-    let y = doc.y;
-
-    doc.save().rect(startX, y, tableWidth, headerHeight).fill(COLORS.headerBg).restore();
-    doc.fillColor(COLORS.ink).font('Helvetica-Bold').fontSize(9);
-    header.forEach((h, c) => {
-      doc.text(this.strip(h), startX + c * colW + pad, y + 7, {
-        width: colW - pad * 2,
-        ellipsis: true,
-        lineBreak: false,
-      });
-    });
-    doc
-      .strokeColor(COLORS.border)
-      .lineWidth(0.5)
-      .moveTo(startX, y + headerHeight)
-      .lineTo(startX + tableWidth, y + headerHeight)
-      .stroke();
-    y += headerHeight;
-
-    doc.font('Helvetica').fontSize(9);
-    body.forEach((r, ri) => {
-      let maxH = 16;
-      r.forEach((c, _ci) => {
-        const h = doc.heightOfString(this.strip(c), { width: colW - pad * 2 }) + 10;
-        if (h > maxH) maxH = h;
-      });
-      if (y + maxH > doc.page.height - doc.page.margins.bottom) {
-        doc.addPage();
-        y = doc.page.margins.top;
-      }
-      if (ri % 2 === 1) {
-        doc.save().rect(startX, y, tableWidth, maxH).fill(COLORS.zebra).restore();
-      }
-      doc.fillColor(COLORS.ink);
-      r.forEach((c, ci) => {
-        doc.text(this.strip(c), startX + ci * colW + pad, y + 5, {
-          width: colW - pad * 2,
-        });
-      });
-      doc
-        .strokeColor(COLORS.border)
-        .lineWidth(0.4)
-        .moveTo(startX, y + maxH)
-        .lineTo(startX + tableWidth, y + maxH)
-        .stroke();
-      y += maxH;
-    });
-    doc.y = y + 4;
-    doc.x = doc.page.margins.left;
+    this.md.drawTable(doc, lines);
   }
 
-  /** «Anexos» al final: cada evidencia con su foto (si tiene) y su texto, numeradas. */
   private drawAnnexes(doc: PDFKit.PDFDocument, annexes: ActaAnnex[]) {
     const cw = this.contentWidth(doc);
     doc.addPage();
     doc.fillColor(COLORS.ink).font('Helvetica-Bold').fontSize(14).text('Anexos', doc.page.margins.left, doc.y, { width: cw });
     doc.moveDown(0.6);
     annexes.forEach((a, i) => {
-      const imgH = a.image ? 260 : 0;
+      // png-js lanza fuera de cualquier try/catch si el PNG está dañado: se comprueba antes.
+      const usable = !!a.image && (a.image.subarray(0, 4).toString('hex') !== '89504e47' || isDecodablePng(a.image));
+      let imgH = 0;
+      if (usable) {
+        try {
+          const img = (doc as unknown as { openImage(b: Buffer): { width: number; height: number } }).openImage(a.image!);
+          imgH = Math.min(300, (cw * img.height) / Math.max(1, img.width));
+        } catch {
+          imgH = 0;
+        }
+      }
       this.ensureSpace(doc, imgH + 60);
       doc.fillColor(COLORS.ink).font('Helvetica-Bold').fontSize(10.5).text(`Anexo ${i + 1}`, doc.page.margins.left, doc.y, { width: cw });
       doc.moveDown(0.3);
-      if (a.image) {
+      if (a.image && !imgH) {
+        doc.font('Helvetica-Oblique').fontSize(9).fillColor(COLORS.muted).text('[La imagen no se pudo incluir]', { width: cw });
+      }
+      if (a.image && imgH) {
         const top = doc.y;
         try {
           doc.image(a.image, doc.page.margins.left, top, { fit: [cw, imgH], align: 'center' });
@@ -437,7 +251,7 @@ export class PdfRendererService {
         }
       }
       if (a.caption) {
-        doc.font('Helvetica').fontSize(10).fillColor(COLORS.ink).text(a.caption, doc.page.margins.left, doc.y, { width: cw });
+        doc.font('Helvetica').fontSize(10).fillColor(COLORS.ink).text(sanitizePdfText(a.caption), doc.page.margins.left, doc.y, { width: cw });
       }
       doc.moveDown(1);
     });
@@ -497,7 +311,7 @@ export class PdfRendererService {
         .fillColor(COLORS.ink)
         .font('Helvetica-Bold')
         .fontSize(9.5)
-        .text(s.signerName, x + 10, sigLineY + 4, { width: cellW - 20, lineBreak: false });
+        .text(sanitizePdfText(s.signerName), x + 10, sigLineY + 4, { width: cellW - 20, lineBreak: false, ellipsis: true });
 
       // DNI y estado en líneas propias: el estado de las firmas por correo es largo.
       const meta = s.signerDocument ? `DNI: ${s.signerDocument}` : '';

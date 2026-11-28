@@ -1,6 +1,6 @@
 import PDFDocument from 'pdfkit';
 
-import { MarkdownPdf } from '../../../common/pdf/markdown-pdf.helper';
+import { MarkdownPdf, PDF_SIZES, sanitizePdfText } from '../../../common/pdf/markdown-pdf.helper';
 import { KUBO_LOGO_PNG_BASE64 } from '../../email/kubo-logo';
 import type { DocSection } from './deliverable-document';
 import { isDecodablePng } from './image-check';
@@ -38,6 +38,10 @@ const BLUE = '#053777';
 const INK = '#0F172A';
 const MUTED = '#475569';
 const BORDER = '#E2E8F0';
+const TINT = '#E8EEF7';
+const LIMA = { timeZone: 'America/Lima' } as const;
+const fecha = (d: Date | string) => new Date(d).toLocaleDateString('es-PE', LIMA);
+const t = sanitizePdfText;
 
 /** Numeración de figuras y anexos en el orden del documento (sección, luego posición). */
 export function numberAttachments(sections: DocSection[], attachments: PdfAttachment[]) {
@@ -78,17 +82,31 @@ export class DeliverablePdfRenderer {
       doc.on('error', reject);
 
       const numbered = numberAttachments(input.sections, input.attachments);
+      const annexes = numbered.filter((a) => a.annex != null);
       this.cover(doc, input);
-      this.index(doc, input, numbered.some((a) => a.annex != null));
+      // Índice: se reservan sus páginas y se llena al final, cuando se conocen los números de página.
+      doc.addPage();
+      const indexPage = doc.bufferedPageRange().count - 1;
+      const entries = input.sections.length + (annexes.length ? 1 : 0);
+      for (let k = 1; k < Math.ceil(entries / 38); k++) doc.addPage();
+      doc.addPage();
+      const pageOf = new Map<string, number>();
       for (const s of input.sections) {
         this.section(doc, s, numbered.filter((a) => a.sectionKey === s.key && a.figure != null));
+        pageOf.set(s.key, this.lastSectionPage);
       }
-      const annexes = numbered.filter((a) => a.annex != null);
-      if (annexes.length) this.annexes(doc, annexes);
-      this.footer(doc, input);
+      if (annexes.length) {
+        this.annexes(doc, annexes);
+        pageOf.set('__anexos', this.lastSectionPage);
+      }
+      this.index(doc, input, indexPage, pageOf, annexes.length > 0);
+      this.chrome(doc, input);
       doc.end();
     });
   }
+
+  /** Página (base 0) donde empezó la última sección dibujada. */
+  private lastSectionPage = 0;
 
   private cw(doc: PDFKit.PDFDocument) {
     return doc.page.width - doc.page.margins.left - doc.page.margins.right;
@@ -104,17 +122,17 @@ export class DeliverablePdfRenderer {
     }
     doc.moveTo(left, 120).lineTo(left + cw, 120).lineWidth(2).strokeColor(BLUE).stroke();
     doc.y = 170;
-    doc.font('Helvetica-Bold').fontSize(24).fillColor(BLUE).text(input.title, left, doc.y, { width: cw });
+    doc.font('Helvetica-Bold').fontSize(24).fillColor(BLUE).text(t(input.title), left, doc.y, { width: cw });
     doc.moveDown(0.4);
-    doc.font('Helvetica').fontSize(13).fillColor(INK).text(`${input.projectName} (${input.projectCode})`, { width: cw });
-    if (input.clientName) doc.fontSize(11).fillColor(MUTED).text(`Cliente: ${input.clientName}`, { width: cw });
+    doc.font('Helvetica').fontSize(13).fillColor(INK).text(t(`${input.projectName} (${input.projectCode})`), { width: cw });
+    if (input.clientName) doc.fontSize(11).fillColor(MUTED).text(t(`Cliente: ${input.clientName}`), { width: cw });
     doc.moveDown(1.2);
     doc.font('Helvetica-Bold').fontSize(11).fillColor(INK).text(input.nomenclature, { width: cw });
     doc
       .font('Helvetica')
       .fontSize(10)
       .fillColor(MUTED)
-      .text(`Versión ${input.version ?? '—'} · ${input.statusLabel} · ${new Date().toLocaleDateString('es-PE')}`, { width: cw });
+      .text(`Versión ${input.version ?? '—'} · ${input.statusLabel} · ${fecha(new Date())}`, { width: cw });
 
     doc.moveDown(2);
     doc.font('Helvetica-Bold').fontSize(11).fillColor(BLUE).text('HISTORIAL DE REVISIONES', { width: cw });
@@ -122,16 +140,26 @@ export class DeliverablePdfRenderer {
     const cols = [52, 80, 130, 90, cw - 52 - 80 - 130 - 90];
     const heads = ['Versión', 'Acción', 'Responsable', 'Fecha', 'Nota'];
     const row = (cells: string[], bold = false) => {
+      cells = cells.map((c) => t(c));
       const h = Math.max(
         18,
-        ...cells.map((c, i) => doc.font(bold ? 'Helvetica-Bold' : 'Helvetica').fontSize(8.5).heightOfString(c, { width: cols[i] - 8 }) + 8),
+        ...cells.map((c, i) => doc.font(bold ? 'Helvetica-Bold' : 'Helvetica').fontSize(9).heightOfString(c || ' ', { width: cols[i] - 8 }) + 8),
       );
-      if (doc.y + h > doc.page.height - doc.page.margins.bottom) doc.addPage();
+      if (doc.y + h > doc.page.height - doc.page.margins.bottom) {
+        doc.addPage();
+        // La cabecera se repite en la página nueva.
+        if (!bold) row(heads, true);
+      }
       const y = doc.y;
       let x = left;
+      if (bold) doc.save().rect(left, y, cw, h).fill(TINT).restore();
       cells.forEach((c, i) => {
         doc.rect(x, y, cols[i], h).lineWidth(0.5).strokeColor(BORDER).stroke();
-        doc.font(bold ? 'Helvetica-Bold' : 'Helvetica').fontSize(8.5).fillColor(INK).text(c, x + 4, y + 4, { width: cols[i] - 8 });
+        doc
+          .font(bold ? 'Helvetica-Bold' : 'Helvetica')
+          .fontSize(9)
+          .fillColor(bold ? BLUE : INK)
+          .text(c, x + 4, y + 4, { width: cols[i] - 8 });
         x += cols[i];
       });
       doc.y = y + h;
@@ -144,31 +172,61 @@ export class DeliverablePdfRenderer {
         h.version ? `V${h.version}` : '',
         h.actionLabel,
         h.actorName ?? '—',
-        new Date(h.createdAt).toLocaleDateString('es-PE'),
+        fecha(h.createdAt),
         (h.note ?? '').slice(0, 300),
       ]);
     }
-    if (!hist.length) row(['', 'Borrador', '—', new Date().toLocaleDateString('es-PE'), 'Sin versiones registradas']);
+    if (!hist.length) row(['', 'Borrador', '—', fecha(new Date()), 'Sin versiones registradas']);
   }
 
-  private index(doc: PDFKit.PDFDocument, input: DeliverablePdfInput, hasAnnexes: boolean) {
-    doc.addPage();
+  private index(
+    doc: PDFKit.PDFDocument,
+    input: DeliverablePdfInput,
+    firstPage: number,
+    pageOf: Map<string, number>,
+    hasAnnexes: boolean,
+  ) {
+    const left = doc.page.margins.left;
+    doc.switchToPage(firstPage);
     const cw = this.cw(doc);
-    doc.font('Helvetica-Bold').fontSize(14).fillColor(BLUE).text('Índice', { width: cw });
-    doc.moveDown(0.6);
-    doc.font('Helvetica').fontSize(10.5).fillColor(INK);
-    for (const s of input.sections) doc.text(`${s.num ? s.num + '  ' : ''}${s.title}`, { width: cw });
-    if (hasAnnexes) doc.text('Anexos', { width: cw });
-    doc.addPage();
+    let y = doc.page.margins.top;
+    doc.font('Helvetica-Bold').fontSize(PDF_SIZES.h1).fillColor(BLUE).text('Índice', left, y, { width: cw });
+    y += 30;
+    const items = input.sections.map((s) => ({ label: `${s.num ? s.num + '  ' : ''}${s.title}`, page: pageOf.get(s.key) }));
+    if (hasAnnexes) items.push({ label: 'Anexos', page: pageOf.get('__anexos') });
+    let page = firstPage;
+    for (const it of items) {
+      if (y > doc.page.height - doc.page.margins.bottom - 16) {
+        page++;
+        doc.switchToPage(page);
+        y = doc.page.margins.top;
+      }
+      const label = t(it.label);
+      const num = it.page != null ? String(it.page + 1) : '';
+      doc.font('Helvetica').fontSize(PDF_SIZES.body).fillColor(INK);
+      const labelW = Math.min(doc.widthOfString(label), cw - 60);
+      doc.text(label, left, y, { width: cw - 60, lineBreak: false, ellipsis: true });
+      const dots = left + labelW + 4;
+      const numW = doc.widthOfString(num);
+      const dotsEnd = left + cw - numW - 4;
+      if (dotsEnd > dots) {
+        doc.fillColor(BORDER).text('.'.repeat(Math.max(0, Math.floor((dotsEnd - dots) / doc.widthOfString('.')))), dots, y, { lineBreak: false });
+      }
+      doc.fillColor(INK).text(num, left + cw - numW, y, { lineBreak: false });
+      y += 16;
+    }
   }
 
   private section(doc: PDFKit.PDFDocument, s: DocSection, figures: ReturnType<typeof numberAttachments>) {
     const cw = this.cw(doc);
-    this.md.ensureSpace(doc, 60);
+    const title = t(`${s.num ? s.num + ' ' : ''}${s.title}`);
+    doc.font('Helvetica-Bold').fontSize(PDF_SIZES.h1);
+    this.md.ensureSpace(doc, doc.heightOfString(title, { width: cw }) + 3 * 14 + 10);
     doc.moveDown(0.6);
-    doc.font('Helvetica-Bold').fontSize(13).fillColor(BLUE).text(`${s.num ? s.num + ' ' : ''}${s.title}`, doc.page.margins.left, doc.y, { width: cw });
+    this.lastSectionPage = doc.bufferedPageRange().count - 1;
+    doc.font('Helvetica-Bold').fontSize(PDF_SIZES.h1).fillColor(BLUE).text(title, doc.page.margins.left, doc.y, { width: cw });
     doc.moveDown(0.3);
-    doc.font('Helvetica').fontSize(10.5).fillColor(INK);
+    doc.font('Helvetica').fontSize(PDF_SIZES.body).fillColor(INK);
     if (s.body.trim()) this.md.drawBody(doc, s.body);
     const schedule = drawableRows(parseScheduleTable(s.body) ?? []);
     if (schedule.length) this.gantt(doc, schedule);
@@ -215,7 +273,7 @@ export class DeliverablePdfRenderer {
         header();
       }
       const y = doc.y;
-      doc.font('Helvetica').fontSize(8).fillColor(INK).text(r.activity, left, y + 3, { width: labelW, height: rowH, ellipsis: true, lineBreak: false });
+      doc.font('Helvetica').fontSize(8.5).fillColor(INK).text(t(r.activity), left, y + 3, { width: labelW, height: rowH, ellipsis: true, lineBreak: false });
       doc.rect(chartX, y, chartW, rowH).fillColor('#F8FAFC').fill();
       const x0 = x(day(r.start));
       const w = Math.max(3, x(day(r.end) + 1) - x0);
@@ -230,25 +288,36 @@ export class DeliverablePdfRenderer {
   private image(doc: PDFKit.PDFDocument, image: Buffer, caption: string) {
     const cw = this.cw(doc);
     const maxH = 300;
-    this.md.ensureSpace(doc, maxH + 30);
+    // png-js lanza fuera de cualquier try/catch si el PNG está dañado: se comprueba antes.
+    const usable = image.subarray(0, 4).toString('hex') !== '89504e47' || isDecodablePng(image);
+    let h = maxH;
+    if (usable) {
+      try {
+        const img = (doc as unknown as { openImage(b: Buffer): { width: number; height: number } }).openImage(image);
+        h = Math.min(maxH, (cw * img.height) / Math.max(1, img.width));
+      } catch {
+        h = maxH;
+      }
+    }
+    this.md.ensureSpace(doc, h + 30);
     const top = doc.y + 6;
     try {
-      // png-js lanza fuera de cualquier try/catch si el PNG está dañado: se comprueba antes.
-      if (image.subarray(0, 4).toString('hex') === '89504e47' && !isDecodablePng(image)) throw new Error('PNG dañado');
-      doc.image(image, doc.page.margins.left, top, { fit: [cw, maxH], align: 'center' });
-      doc.y = top + maxH + 4;
+      if (!usable) throw new Error('PNG dañado');
+      doc.image(image, doc.page.margins.left, top, { fit: [cw, h], align: 'center' });
+      doc.y = top + h + 4;
     } catch {
       doc.y = top;
       doc.font('Helvetica-Oblique').fontSize(9).fillColor(MUTED).text('[imagen no disponible]', { width: cw, align: 'center' });
     }
-    doc.font('Helvetica-Oblique').fontSize(9).fillColor(MUTED).text(caption, doc.page.margins.left, doc.y, { width: cw, align: 'center' });
+    doc.font('Helvetica-Oblique').fontSize(PDF_SIZES.caption).fillColor(MUTED).text(t(caption), doc.page.margins.left, doc.y, { width: cw, align: 'center' });
     doc.moveDown(0.6);
-    doc.font('Helvetica').fontSize(10.5).fillColor(INK);
+    doc.font('Helvetica').fontSize(PDF_SIZES.body).fillColor(INK);
   }
 
   private annexes(doc: PDFKit.PDFDocument, annexes: ReturnType<typeof numberAttachments>) {
     doc.addPage();
-    doc.font('Helvetica-Bold').fontSize(14).fillColor(BLUE).text('Anexos', { width: this.cw(doc) });
+    this.lastSectionPage = doc.bufferedPageRange().count - 1;
+    doc.font('Helvetica-Bold').fontSize(PDF_SIZES.h1).fillColor(BLUE).text('Anexos', { width: this.cw(doc) });
     doc.moveDown(0.4);
     for (const a of annexes) {
       const from = a.from.num || a.from.title;
@@ -256,21 +325,39 @@ export class DeliverablePdfRenderer {
     }
   }
 
-  private footer(doc: PDFKit.PDFDocument, input: DeliverablePdfInput) {
+  /** Encabezado (logo y título) y pie (nomenclatura y página x de y) en todas las páginas menos la carátula. */
+  private chrome(doc: PDFKit.PDFDocument, input: DeliverablePdfInput) {
     const range = doc.bufferedPageRange();
-    for (let i = range.start; i < range.start + range.count; i++) {
+    let logo: Buffer | null = null;
+    try {
+      logo = Buffer.from(KUBO_LOGO_PNG_BASE64, 'base64');
+    } catch {
+      logo = null;
+    }
+    for (let i = range.start + 1; i < range.start + range.count; i++) {
       doc.switchToPage(i);
+      const left = doc.page.margins.left;
+      const cw = this.cw(doc);
       const bottom = doc.page.margins.bottom;
       doc.page.margins.bottom = 0;
+      if (logo) {
+        try {
+          doc.image(logo, left, 22, { fit: [60, 18] });
+        } catch {
+          /* sin logo */
+        }
+      }
       doc
         .font('Helvetica')
-        .fontSize(8)
+        .fontSize(PDF_SIZES.footer)
         .fillColor(MUTED)
-        .text(`${input.nomenclature} · Página ${i + 1} de ${range.count}`, doc.page.margins.left, doc.page.height - 40, {
-          width: this.cw(doc),
-          align: 'right',
-          lineBreak: false,
-        });
+        .text(t(input.title), left + 70, 28, { width: cw - 70, align: 'right', lineBreak: false, ellipsis: true });
+      doc.moveTo(left, 44).lineTo(left + cw, 44).lineWidth(0.75).strokeColor(BLUE).stroke();
+      const fy = doc.page.height - 48;
+      doc.moveTo(left, fy).lineTo(left + cw, fy).lineWidth(0.5).strokeColor(BORDER).stroke();
+      doc.font('Helvetica').fontSize(PDF_SIZES.footer).fillColor(MUTED);
+      doc.text(input.nomenclature, left, fy + 8, { width: cw / 2, lineBreak: false });
+      doc.text(`Página ${i + 1} de ${range.count}`, left + cw / 2, fy + 8, { width: cw / 2, align: 'right', lineBreak: false });
       doc.page.margins.bottom = bottom;
     }
   }
