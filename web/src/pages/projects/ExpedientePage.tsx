@@ -39,6 +39,7 @@ const HISTORY_COLOR: Record<string, string> = {
   F: '#1e7a3c',
   N: '#4b5563',
   P: '#4b5563',
+  O: '#94a3b8',
 };
 
 function errorText(e: unknown, fallback: string): string {
@@ -463,7 +464,7 @@ function DeliverablePanel({
               Enviar a revisión
             </Button>
           )}
-          {lead && (s === 'BORRADOR' || s === 'EN_REVISION') && (
+          {lead && s === 'EN_REVISION' && (
             <Button size="sm" variant="secondary" disabled={busy} onClick={() => act(() => expedienteApi.approve(projectId, d.id, note.trim()), 'Aprobado.')}>
               Aprobar
             </Button>

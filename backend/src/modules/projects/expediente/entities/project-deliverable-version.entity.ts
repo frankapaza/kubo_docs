@@ -1,7 +1,7 @@
 import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn } from 'typeorm';
 
-/** E elaborado | R revisado | A aprobado | F firmado | N no aplica | P reabierto. */
-export type DeliverableHistoryAction = 'E' | 'R' | 'A' | 'F' | 'N' | 'P';
+/** E elaborado | R revisado | A aprobado | F firmado | N no aplica | P reabierto | O reemplazada (obsoleta). */
+export type DeliverableHistoryAction = 'E' | 'R' | 'A' | 'F' | 'N' | 'P' | 'O';
 
 /** Una fila del historial de revisiones de un entregable (migración 043). */
 @Entity('project_deliverable_versions')

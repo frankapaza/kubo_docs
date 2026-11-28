@@ -45,7 +45,8 @@ export interface CatalogEntry {
 
 export const CATALOG: readonly CatalogEntry[] = [
   { type: 'ACT-INI', name: 'Acta de inicio', phase: 'INICIO', req: ['O', 'O', 'NA'] },
-  { type: 'CRO-PRO', name: 'Cronograma del proyecto', phase: 'PLANIFICACION', req: ['O', 'NA', 'NA'] },
+  // En ágil, el plan de releases o sprints es opcional (antes «no aplica»).
+  { type: 'CRO-PRO', name: 'Cronograma del proyecto', phase: 'PLANIFICACION', req: ['O', 'OP', 'NA'] },
   { type: 'DOC-ANA', name: 'Documento de análisis', phase: 'PLANIFICACION', req: ['O', 'OP', 'NA'] },
   { type: 'HIS-USU', name: 'Historias de usuario', phase: 'PLANIFICACION', req: ['O', 'O', 'NA'] },
   { type: 'ACT-APRO', name: 'Acta de aprobación de prototipos', phase: 'PLANIFICACION', req: ['O', 'OP', 'NA'] },
@@ -54,16 +55,22 @@ export const CATALOG: readonly CatalogEntry[] = [
   { type: 'EVD-PUN', name: 'Evidencia de pruebas unitarias', phase: 'EJECUCION', req: ['OP', 'OP', 'OP'] },
   { type: 'MAN-USU', name: 'Manual de usuario', phase: 'EJECUCION', req: ['O', 'O', 'NA'] },
   { type: 'PRU-FUN', name: 'Pruebas funcionales', phase: 'EJECUCION', req: ['O', 'O', 'OP'] },
-  { type: 'INF-PRU', name: 'Informe de pruebas', phase: 'EJECUCION', req: ['O', 'O', 'OP'] },
-  { type: 'ACT-USU', name: 'Acta de conformidad de usuario', phase: 'EJECUCION', req: ['O', 'O', 'OP'] },
+  // Sin pruebas de regresión ni conformidad no hay cierre auditable, tampoco en un correctivo.
+  { type: 'INF-PRU', name: 'Informe de pruebas', phase: 'EJECUCION', req: ['O', 'O', 'O'] },
+  { type: 'ACT-USU', name: 'Acta de conformidad de usuario', phase: 'EJECUCION', req: ['O', 'O', 'O'] },
   { type: 'MAN-DES', name: 'Manual de despliegue', phase: 'EJECUCION', req: ['O', 'O', 'O'] },
   { type: 'SOL-PAP', name: 'Solicitud de pase a producción', phase: 'EJECUCION', req: ['O', 'O', 'O'] },
   { type: 'ACT-REU', name: 'Acta de reunión', phase: 'MONITOREO', req: ['OP', 'OP', 'NA'] },
-  { type: 'INF-GES', name: 'Informe de gestión', phase: 'MONITOREO', req: ['OP', 'OP', 'NA'] },
+  // El registro de avance revisado con el cliente es obligatorio en ISO 29110 (PM.2).
+  { type: 'INF-GES', name: 'Informe de gestión', phase: 'MONITOREO', req: ['O', 'O', 'OP'] },
   { type: 'SOL-CAM', name: 'Solicitud de cambio', phase: 'MONITOREO', req: ['OP', 'OP', 'NA'] },
   { type: 'ACT-CIE', name: 'Acta de cierre', phase: 'CIERRE', req: ['O', 'O', 'NA'] },
   { type: 'ACT-CAP', name: 'Acta de capacitación', phase: 'CIERRE', req: ['OP', 'OP', 'NA'] },
   { type: 'ACT-TRA', name: 'Acta de transferencia', phase: 'CIERRE', req: ['OP', 'OP', 'NA'] },
+  // Agregados tras la revisión ISO 29110 (van al final para no renumerar los expedientes existentes).
+  { type: 'PLA-PRO', name: 'Plan del proyecto', phase: 'PLANIFICACION', req: ['O', 'O', 'NA'] },
+  { type: 'MAT-TRA', name: 'Matriz de trazabilidad', phase: 'EJECUCION', req: ['O', 'O', 'OP'] },
+  { type: 'INF-SOL', name: 'Informe de solución', phase: 'EJECUCION', req: ['NA', 'NA', 'O'] },
 ];
 
 export function catalogEntry(type: string): CatalogEntry | undefined {
@@ -133,7 +140,8 @@ const ALLOWED: Record<DeliverableAction, readonly DeliverableStatus[]> = {
   UPLOAD: ['PENDIENTE', 'BORRADOR', 'EN_REVISION', 'APROBADO', 'FIRMADO'],
   SUBMIT: ['BORRADOR'],
   OBSERVE: ['EN_REVISION'],
-  APPROVE: ['BORRADOR', 'EN_REVISION'],
+  // ISO 9001 7.5.2: se aprueba lo que pasó por revisión.
+  APPROVE: ['EN_REVISION'],
   SIGN: ['APROBADO'],
   NOT_APPLICABLE: ['PENDIENTE'],
   REOPEN: ['NO_APLICA'],

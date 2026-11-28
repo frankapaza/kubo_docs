@@ -133,6 +133,8 @@ export class DeliverablePdfRenderer {
       .fontSize(10)
       .fillColor(MUTED)
       .text(`Versión ${input.version ?? '—'} · ${input.statusLabel} · ${fecha(new Date())}`, { width: cw });
+    // Control documental (ISO 9001 7.5.3): clasificación y distribución.
+    doc.text('Clasificación: confidencial · Distribución: Kubo y el cliente del proyecto', { width: cw });
 
     doc.moveDown(2);
     doc.font('Helvetica-Bold').fontSize(11).fillColor(BLUE).text('HISTORIAL DE REVISIONES', { width: cw });

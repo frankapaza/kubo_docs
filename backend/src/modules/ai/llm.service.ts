@@ -340,7 +340,16 @@ export class LLMService {
       });
     }
     const p = (parsed ?? {}) as Partial<ActaDraftJson>;
+    const next = (p.proximaReunion ?? null) as { fecha?: unknown; temas?: unknown } | null;
     return {
+      objetivo: typeof p.objetivo === 'string' ? p.objetivo : '',
+      proximaReunion:
+        next && typeof next === 'object'
+          ? {
+              fecha: typeof next.fecha === 'string' && next.fecha.trim() ? next.fecha : null,
+              temas: Array.isArray(next.temas) ? next.temas.filter((x): x is string => typeof x === 'string') : [],
+            }
+          : null,
       resumen: typeof p.resumen === 'string' ? p.resumen : '',
       agenda: Array.isArray(p.agenda) ? p.agenda.filter((x) => typeof x === 'string') : [],
       desarrollo: typeof p.desarrollo === 'string' ? p.desarrollo : '',

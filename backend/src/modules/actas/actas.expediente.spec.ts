@@ -28,6 +28,7 @@ function make(opts: { title?: string; status?: string; workType?: string | null;
     get: jest.fn(async () => ({ deliverables: [ini, { ...reu, id: 30, correlative: 30, version: '1.0', status: 'FIRMADO' }] })),
     add: jest.fn(async () => reu),
     upload: jest.fn(async () => ({})),
+    submit: jest.fn(async () => ({})),
     approve: jest.fn(async (_p: any, id: number) => ({ id, status: 'APROBADO' })),
     sign: jest.fn(async (_p: any, id: number) => ({ id, status: 'FIRMADO' })),
   };

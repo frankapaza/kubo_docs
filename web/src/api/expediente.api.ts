@@ -22,6 +22,7 @@ export const DELIVERABLE_TYPES: { type: string; name: string }[] = [
   { type: 'ACT-USU', name: 'Acta de conformidad de usuario' },
   { type: 'MAN-USU', name: 'Manual de usuario' },
   { type: 'DOC-SER', name: 'Documento de servicios' },
+  { type: 'INF-SOL', name: 'Informe de solución' },
 ];
 
 export interface DeliverableFile {
@@ -70,7 +71,7 @@ export interface Expediente {
 
 export interface HistoryEntry {
   id: number;
-  action: 'E' | 'R' | 'A' | 'F' | 'N' | 'P';
+  action: 'E' | 'R' | 'A' | 'F' | 'N' | 'P' | 'O';
   actionLabel: string;
   version: string | null;
   note: string | null;

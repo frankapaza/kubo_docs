@@ -105,3 +105,14 @@ Prototipo aprobado: «Editor del documento con ajuste IA» (canvas Editor.dc.htm
 - **Participantes** como en las actas: tabla nombre, cargo, correo, teléfono (opcional, migración 045) y asistencia; en el editor, «Traer de una reunión» del proyecto. Las actas de reunión también usan esa tabla.
 - **Roles y responsables** salen de los participantes («Completar desde Participantes»: el cargo pasa como rol).
 - **Cronograma** visual: filas actividad/responsable/inicio/fin con Gantt, e «Importar desde Excel» (o CSV) genérico como el que exporta MS Project (detecta «Tarea/Actividad», «Comienzo/Inicio», «Fin», «Recursos/Responsable»; fechas de Excel, dd/mm/aaaa o «lun 01/12/26»). El PDF dibuja el Gantt debajo de la tabla.
+
+## Revisión de especialistas (2026-11-28)
+
+Tres revisiones (metodología e ISO 29110/9001, diseño documental, redacción) aplicadas así:
+- **PDF:** corregido un bucle sin fin con `####`; caracteres fuera de WinAnsi; marca única (#053777); tablas con cabecera repetida; índice con páginas; encabezado y pie; fechas en hora de Perú.
+- **Ciclo del entregable:** se aprueba solo desde «en revisión»; si quien aprueba elaboró la versión, la nota con el motivo es obligatoria; al abrir una versión sobre una aprobada o firmada, esa queda «Reemplazada» (O) en el historial.
+- **Catálogo (23):** + Plan del proyecto (PLA-PRO), Matriz de trazabilidad (MAT-TRA), Informe de solución (INF-SOL, correctivo). INF-GES obligatorio en tradicional y ágil; INF-PRU y ACT-USU obligatorios también en correctivo; CRO-PRO opcional en ágil. Los expedientes existentes se ponen al día al abrirlos (se agregan al final, sin renumerar).
+- **Plantillas:** acta de inicio con antecedentes, entregables, supuestos, riesgos y criterios de aceptación; análisis con introducción, actores, reglas de negocio e interfaces; tablas iniciales (requerimientos, historias, casos de prueba, métricas, riesgos, trazabilidad, entregables); todas las actas cierran con el bloque de firmas.
+- **Acta de reunión:** objetivo, resumen, participantes, temas, desarrollo, acuerdos y compromisos en tabla, próxima reunión; sin IA, la transcripción va como anexo. La IA redacta en registro formal, sin emojis ni anglicismos, y no inventa fechas.
+- **Para la entrega 5 (documentos mínimos):** requerimiento + matriz de trazabilidad y solicitud de cambio si cambia el alcance; ticket + evidencia de regresión y solicitud de pase si hubo cambio de código; P1 + comunicación al cliente.
+- **Pendiente (bajo):** «obligatorio si ocurre» para solicitudes de cambio y actas de reunión; seguimiento de compromisos de la reunión anterior; fuente tipográfica con Unicode completo.

@@ -122,6 +122,7 @@ const ACTION_LABELS: Record<DeliverableHistoryAction, string> = {
   F: 'Firmado',
   N: 'No aplica',
   P: 'Reabierto',
+  O: 'Reemplazada',
 };
 
 const NOT_FOUND = { code: 'NOT_FOUND', message: 'Ese entregable no existe en este proyecto.' } as const;
@@ -165,6 +166,7 @@ export class ExpedienteService {
   private readonly pdf = new DeliverablePdfRenderer();
 
   async get(project: Project): Promise<ExpedienteView> {
+    await this.syncCatalog(project);
     const rows = await this.deliverables.find({
       where: { projectId: project.id },
       order: { correlative: 'ASC' },
@@ -247,6 +249,54 @@ export class ExpedienteService {
     });
     this.logger.log(`Proyecto ${project.id}: tipo de trabajo ${workType} (usuario ${actorUserId}).`);
     return this.get({ ...project, workType } as Project);
+  }
+
+  /**
+   * Al crecer el catálogo (p. ej. «Plan del proyecto») o cambiar la obligatoriedad,
+   * los expedientes ya creados se ponen al día: se agregan los entregables que
+   * faltan y se recalcula la obligatoriedad de los pendientes. Lo trabajado no se toca.
+   */
+  private async syncCatalog(project: Project): Promise<void> {
+    const workType = project.workType as WorkType | null;
+    if (!workType) return;
+    const rows = await this.deliverables.find({ where: { projectId: project.id } });
+    if (!rows.length) return;
+    const have = new Set(rows.filter((r) => r.fromCatalog).map((r) => r.type));
+    const missing = CATALOG.filter((e) => !have.has(e.type));
+    const stale = rows.some((r) => {
+      const e = r.fromCatalog ? catalogEntry(r.type) : undefined;
+      return !!e && requirementFor(e, workType) !== r.requirement && ['PENDIENTE', 'NO_APLICA'].includes(r.status);
+    });
+    if (!missing.length && !stale) return;
+    await this.deliverables.manager.transaction(async (m) => {
+      const repo = m.getRepository(ProjectDeliverable);
+      const last = await repo.findOne({
+        where: { projectId: project.id },
+        order: { correlative: 'DESC' },
+        lock: { mode: 'pessimistic_write' },
+      });
+      // Otra petición pudo sincronizar mientras tanto: se vuelve a mirar dentro del bloqueo.
+      const current = new Set((await repo.find({ where: { projectId: project.id } })).filter((r) => r.fromCatalog).map((r) => r.type));
+      let n = Number(last?.correlative ?? 0);
+      for (const entry of CATALOG.filter((e) => !current.has(e.type))) {
+        const requirement = requirementFor(entry, workType);
+        await repo.insert({
+          projectId: project.id,
+          correlative: ++n,
+          type: entry.type,
+          name: entry.name,
+          phase: entry.phase,
+          requirement,
+          status: requirement === 'NA' ? 'NO_APLICA' : 'PENDIENTE',
+          naReason: requirement === 'NA' ? autoNaReason(workType) : null,
+          autoNa: requirement === 'NA' ? 1 : 0,
+          fromCatalog: 1,
+          versionMajor: 0,
+          versionMinor: 0,
+        });
+      }
+    });
+    if (stale) await this.setWorkType(project, workType, 0);
   }
 
   /** Otro entregable del mismo tipo (una segunda acta de reunión, otra solicitud de cambio). */
@@ -549,6 +599,8 @@ export class ExpedienteService {
   ): Promise<DeliverableView> {
     const row = await this.findOrFail(project, deliverableId);
     assertTransition(row.status, action);
+    /** El estado de partida, leído antes de escribir nada. */
+    const fromStatus = row.status;
     const current: Version = { major: row.versionMajor, minor: row.versionMinor };
     if (input.expected && (input.expected.major !== current.major || input.expected.minor !== current.minor)) {
       throw new ConflictException({
@@ -561,6 +613,16 @@ export class ExpedienteService {
     }
     if (action === 'APPROVE' && current.minor === 0) {
       throw new ConflictException({ code: 'INVALID_STATE', message: 'No hay una versión de trabajo nueva para aprobar.' });
+    }
+    if (action === 'APPROVE') {
+      // Separación de funciones (ISO 9001 7.5.2): quien elaboró la versión no la aprueba sin dejar constancia del motivo.
+      const author = await this.versions.findOne({ where: { deliverableId: row.id, action: 'E' }, order: { id: 'DESC' } });
+      if (author?.actorUserId != null && Number(author.actorUserId) === Number(actorUserId) && !input.note?.trim()) {
+        throw new BadRequestException({
+          code: 'BAD_INPUT',
+          message: 'Aprobaste una versión que tú mismo elaboraste: escribe en la nota por qué (p. ej. «equipo de una persona»).',
+        });
+      }
     }
 
     let next: Version = current;
@@ -631,6 +693,16 @@ export class ExpedienteService {
           { status, versionMajor: next.major, versionMinor: next.minor, ...extra },
         );
         if (!res.affected) throw new ConflictException(CHANGED);
+        if (action === 'UPLOAD' && (fromStatus === 'APROBADO' || fromStatus === 'FIRMADO')) {
+          await m.getRepository(ProjectDeliverableVersion).insert({
+            deliverableId: row.id,
+            action: 'O',
+            versionMajor: current.major,
+            versionMinor: current.minor,
+            note: `Reemplazada por la V${next.major}.${next.minor} (en elaboración)`,
+            actorUserId,
+          });
+        }
         await m.getRepository(ProjectDeliverableVersion).insert({
           deliverableId: row.id,
           action: hist,

@@ -50,46 +50,98 @@ const KEY_RE = /^[a-z0-9-]{1,40}$/;
 
 const t = (num: string, title: string, guide?: string): TemplateSection => ({ num, title, guide });
 
-/** La estructura Kubo de cada tipo de entregable (NTP-ISO/IEC 12207, con marca Kubo). */
+/** Tabla de riesgos (probabilidad, impacto, respuesta). */
+export const RISKS_STARTER =
+  '| Riesgo | Probabilidad | Impacto | Respuesta | Responsable | Estado |\n| --- | --- | --- | --- | --- | --- |\n| [Completar] | | | | | |';
+
+/** Bloque de firmas de las actas (por Kubo y por el cliente). */
+export const SIGNATURES_STARTER =
+  '| Rol | Nombre | Cargo | DNI | Firma | Fecha |\n| --- | --- | --- | --- | --- | --- |\n| Por Kubo | [Completar] | | | | |\n| Por el cliente | [Completar] | | | | |';
+
+const AGREEMENTS_STARTER = '| # | Acuerdo | Responsable | Fecha |\n| --- | --- | --- | --- |\n| 1 | [Completar] | | |';
+const COMMITMENTS_STARTER = '| # | Compromiso | Responsable | Fecha límite |\n| --- | --- | --- | --- |\n| 1 | [Completar] | | |';
+const REQUIREMENTS_STARTER =
+  '| ID | Requerimiento | Prioridad | Fuente | Criterio de aceptación |\n| --- | --- | --- | --- | --- |\n| RF-01 | [Completar] | | | |';
+const STORIES_STARTER =
+  '| ID | Como | Quiero | Para | Prioridad | Estimación | Criterios de aceptación |\n| --- | --- | --- | --- | --- | --- | --- |\n| HU-01 | [Completar] | | | | | |';
+const TEST_CASES_STARTER =
+  '| ID | HU / Req. | Precondiciones | Pasos | Datos | Esperado | Obtenido | Estado | Ejecutor | Fecha |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n| CP-01 | [Completar] | | | | | | | | |';
+const METRICS_STARTER =
+  '| Casos ejecutados | Aprobados | Fallidos | Bloqueados | Defectos abiertos |\n| --- | --- | --- | --- | --- |\n| [Completar] | | | | |';
+const DELIVERABLES_STARTER = '| Entregable | Nomenclatura | Versión |\n| --- | --- | --- |\n| [Completar] | | |';
+const TRACE_STARTER =
+  '| Requerimiento | Historia o diseño | Componente | Caso de prueba | Estado |\n| --- | --- | --- | --- | --- |\n| RF-01 | [Completar] | | | |';
+
+/**
+ * La estructura Kubo de cada tipo de entregable (NTP-ISO/IEC 12207 e ISO/IEC
+ * 29110, con marca Kubo). Revisada por la especialista en metodología: cada
+ * acta cierra con su bloque de firmas y los documentos llevan supuestos,
+ * riesgos, criterios de aceptación y control de cambios donde corresponde.
+ */
 export const DEFAULT_TEMPLATES: Record<string, TemplateSection[]> = {
   'ACT-INI': [
-    t('1', 'Datos de la reunión', 'fecha, lugar o enlace, duración'),
+    t('1', 'Datos de la reunión', 'fecha, hora, lugar o enlace y duración'),
     p('2', 'Participantes', PARTICIPANTS_STARTER),
-    t('3', 'Objetivo del proyecto'),
-    t('4', 'Alcance', 'qué incluye y qué no incluye'),
-    p('5', 'Cronograma de alto nivel', SCHEDULE_STARTER),
-    p('6', 'Roles y responsables', ROLES_STARTER),
-    t('7', 'Acuerdos'),
+    t('3', 'Antecedentes y justificación', 'por qué nace el proyecto y qué necesidad atiende'),
+    t('4', 'Objetivo del proyecto'),
+    t('5', 'Alcance', 'qué incluye y qué no incluye'),
+    t('6', 'Entregables principales'),
+    t('7', 'Supuestos y restricciones', 'plazo, presupuesto, restricciones técnicas y normativas'),
+    p('8', 'Riesgos iniciales', RISKS_STARTER),
+    t('9', 'Criterios de aceptación del proyecto'),
+    p('10', 'Cronograma de alto nivel', SCHEDULE_STARTER),
+    p('11', 'Roles y responsables', ROLES_STARTER),
+    p('12', 'Acuerdos', AGREEMENTS_STARTER),
+    p('13', 'Firmas', SIGNATURES_STARTER),
+  ],
+  'PLA-PRO': [
+    t('1', 'Introducción y objetivos'),
+    t('2', 'Alcance y entregables', 'qué se entrega, en qué fase y con qué criterio de aceptación'),
+    p('3', 'Organización del proyecto', ROLES_STARTER),
+    p('4', 'Cronograma e hitos', SCHEDULE_STARTER),
+    p('5', 'Gestión de riesgos', RISKS_STARTER),
+    t('6', 'Gestión de cambios', 'cómo se solicita, evalúa y aprueba un cambio de alcance'),
+    t('7', 'Comunicaciones', 'reuniones, informes y su frecuencia'),
+    t('8', 'Gestión de la calidad', 'revisiones, pruebas y criterios de aceptación'),
+    t('9', 'Gestión de la configuración', 'repositorio, control de versiones y ambientes'),
   ],
   'CRO-PRO': [
     t('1', 'Introducción'),
-    p('2', 'Fases e hitos', SCHEDULE_STARTER),
-    t('3', 'Actividades y responsables'),
-    t('4', 'Fechas clave'),
-    t('5', 'Supuestos y dependencias'),
+    p('2', 'Fases, hitos y actividades', SCHEDULE_STARTER),
+    t('3', 'Supuestos y dependencias'),
+    t('4', 'Línea base y control de cambios', 'fecha de la línea base y cómo se aprueban los cambios de fechas'),
   ],
   'DOC-ANA': [
+    t('1', 'Introducción', 'propósito del documento'),
     t('1.1', 'Objetivo'),
     t('1.2', 'Alcance', 'módulos incluidos y excluidos'),
+    t('1.3', 'Referencias', 'actas, normas y documentos de origen'),
+    t('2', 'Descripción general'),
     t('2.1', 'Descripción de la solución'),
-    t('2.2', 'Mínimo producto viable'),
-    t('2.3', 'Requerimientos funcionales'),
-    t('2.4', 'Restricciones', 'fechas y presupuesto acordados con el cliente'),
-    t('2.5', 'Requerimientos no funcionales', 'seguridad, rendimiento, disponibilidad'),
-    t('3', 'Glosario'),
+    t('2.2', 'Actores y usuarios'),
+    t('2.3', 'Mínimo producto viable'),
+    t('2.4', 'Supuestos y restricciones', 'plazo, presupuesto, restricciones técnicas y normativas'),
+    p('3', 'Requerimientos funcionales', REQUIREMENTS_STARTER),
+    t('4', 'Requerimientos no funcionales', 'seguridad, rendimiento, disponibilidad'),
+    t('5', 'Reglas de negocio'),
+    t('6', 'Interfaces e integraciones'),
+    t('7', 'Glosario'),
   ],
   'HIS-USU': [
     t('1', 'Introducción'),
     t('2', 'Roles de usuario'),
-    t('3', 'Historias de usuario', '«Como [rol] quiero [acción] para [beneficio]»'),
+    p('3', 'Historias de usuario', STORIES_STARTER),
     t('4', 'Criterios de aceptación'),
-    t('5', 'Priorización'),
+    t('5', 'Definición de listo y de terminado'),
+    t('6', 'Priorización'),
   ],
   'ACT-APRO': [
-    t('1', 'Datos de la sesión'),
-    t('2', 'Prototipos revisados'),
-    t('3', 'Observaciones'),
-    t('4', 'Conformidad'),
+    t('1', 'Datos de la sesión', 'fecha, lugar o enlace'),
+    p('2', 'Participantes', PARTICIPANTS_STARTER),
+    t('3', 'Prototipos revisados', 'pantalla o flujo y su versión'),
+    t('4', 'Observaciones'),
+    t('5', 'Conformidad', 'quién la otorga, fecha y si es con o sin observaciones'),
+    p('6', 'Firmas', SIGNATURES_STARTER),
   ],
   'ARQ-TIC': [
     t('1', 'Introducción'),
@@ -110,7 +162,7 @@ export const DEFAULT_TEMPLATES: Record<string, TemplateSection[]> = {
     t('1', 'Alcance'),
     t('2', 'Herramientas'),
     t('3', 'Resultados'),
-    t('4', 'Cobertura'),
+    t('4', 'Cobertura', 'porcentaje por módulo y herramienta usada'),
   ],
   'MAN-USU': [
     t('1', 'Introducción'),
@@ -122,75 +174,114 @@ export const DEFAULT_TEMPLATES: Record<string, TemplateSection[]> = {
   'PRU-FUN': [
     t('1', 'Alcance'),
     t('2', 'Ambiente de pruebas'),
-    t('3', 'Casos de prueba', 'tabla: caso, pasos, resultado esperado, resultado obtenido'),
+    p('3', 'Casos de prueba', TEST_CASES_STARTER),
     t('4', 'Resultados'),
     t('5', 'Observaciones'),
   ],
   'INF-PRU': [
     t('1', 'Resumen'),
-    t('2', 'Alcance'),
-    t('3', 'Resultados por módulo'),
-    t('4', 'Defectos encontrados'),
-    t('5', 'Conclusiones y recomendaciones'),
+    t('2', 'Alcance y versión probada'),
+    t('3', 'Criterios de entrada y salida'),
+    p('4', 'Métricas', METRICS_STARTER),
+    t('5', 'Defectos por severidad y estado'),
+    t('6', 'Riesgos residuales'),
+    t('7', 'Dictamen', 'apto o no apto para producción, con su fundamento'),
   ],
   'ACT-USU': [
-    t('1', 'Datos'),
-    t('2', 'Entregables recibidos'),
-    t('3', 'Conformidad del usuario'),
-    t('4', 'Observaciones'),
+    t('1', 'Datos de la conformidad', 'fecha, lugar o enlace'),
+    p('2', 'Participantes', PARTICIPANTS_STARTER),
+    p('3', 'Entregables recibidos', DELIVERABLES_STARTER),
+    t('4', 'Criterios de aceptación verificados'),
+    t('5', 'Observaciones', 'cada una con su plazo de levantamiento'),
+    t('6', 'Dictamen', 'conforme, conforme con observaciones o no conforme'),
+    p('7', 'Firmas', SIGNATURES_STARTER),
   ],
   'MAN-DES': [
     t('1', 'Introducción'),
-    t('2', 'Requisitos del servidor'),
-    t('3', 'Variables de entorno', 'nombres y para qué sirven; nunca valores secretos'),
-    t('4', 'Pasos de despliegue'),
-    t('5', 'Verificación'),
-    t('6', 'Reversión'),
+    t('2', 'Versión a desplegar', 'etiqueta o commit'),
+    t('3', 'Requisitos del servidor'),
+    t('4', 'Variables de entorno', 'nombres y para qué sirven; nunca valores secretos'),
+    t('5', 'Respaldo previo y migraciones de base de datos'),
+    t('6', 'Pasos de despliegue'),
+    t('7', 'Verificación'),
+    t('8', 'Reversión'),
+    t('9', 'Contactos y responsables'),
   ],
   'SOL-PAP': [
-    t('1', 'Datos de la solicitud'),
-    t('2', 'Cambios incluidos'),
-    t('3', 'Pruebas realizadas'),
-    t('4', 'Plan de despliegue y reversión'),
-    t('5', 'Aprobaciones'),
+    t('1', 'Datos de la solicitud', 'solicitante, fecha y sistema'),
+    t('2', 'Versión a desplegar', 'etiqueta o commit'),
+    t('3', 'Cambios incluidos'),
+    t('4', 'Pruebas realizadas'),
+    t('5', 'Respaldo previo y migraciones de base de datos'),
+    t('6', 'Ventana e indisponibilidad'),
+    t('7', 'Plan de despliegue y reversión'),
+    p('8', 'Aprobaciones', SIGNATURES_STARTER),
+  ],
+  'MAT-TRA': [
+    t('1', 'Introducción'),
+    p('2', 'Matriz de trazabilidad', TRACE_STARTER),
+    t('3', 'Observaciones'),
+  ],
+  'INF-SOL': [
+    t('1', 'Datos del incidente o requerimiento', 'código, sistema, fecha y prioridad'),
+    t('2', 'Descripción del problema'),
+    t('3', 'Causa raíz'),
+    t('4', 'Solución aplicada'),
+    t('5', 'Acción correctiva y preventiva'),
+    t('6', 'Pruebas y evidencia'),
+    t('7', 'Pase a producción', 'versión, fecha y responsable'),
   ],
   'ACT-REU': [
-    t('1', 'Datos de la reunión'),
+    t('1', 'Datos de la reunión', 'fecha, hora, lugar o enlace'),
     p('2', 'Participantes', PARTICIPANTS_STARTER),
-    t('3', 'Temas tratados'),
-    t('4', 'Acuerdos'),
-    t('5', 'Compromisos', 'responsable y fecha'),
+    t('3', 'Objetivo de la reunión'),
+    t('4', 'Temas tratados'),
+    p('5', 'Acuerdos', AGREEMENTS_STARTER),
+    p('6', 'Compromisos', COMMITMENTS_STARTER),
+    t('7', 'Próxima reunión', 'fecha, hora y temas'),
+    p('8', 'Firmas', SIGNATURES_STARTER),
   ],
   'INF-GES': [
-    t('1', 'Resumen del periodo'),
-    t('2', 'Avance'),
-    t('3', 'Riesgos e incidencias'),
-    t('4', 'Próximos pasos'),
+    t('1', 'Periodo'),
+    t('2', 'Avance planificado frente al real', 'porcentaje por fase o hito'),
+    t('3', 'Hitos'),
+    t('4', 'Cambios aprobados'),
+    t('5', 'Estado de compromisos'),
+    p('6', 'Riesgos', RISKS_STARTER),
+    t('7', 'Próximos pasos'),
   ],
   'SOL-CAM': [
-    t('1', 'Datos de la solicitud'),
+    t('1', 'Datos de la solicitud', 'código, solicitante, fecha y prioridad'),
     t('2', 'Descripción del cambio'),
     t('3', 'Justificación'),
-    t('4', 'Impacto', 'alcance, tiempo y costo'),
-    t('5', 'Decisión'),
+    t('4', 'Alternativas evaluadas'),
+    t('5', 'Impacto', 'alcance, tiempo, costo, calidad y riesgos'),
+    t('6', 'Documentos y entregables afectados'),
+    t('7', 'Decisión', 'aprobada, rechazada o postergada; quién decide y fecha'),
   ],
   'ACT-CIE': [
     t('1', 'Datos del proyecto'),
-    t('2', 'Entregables aceptados'),
-    t('3', 'Pendientes y garantía'),
-    t('4', 'Lecciones aprendidas'),
+    p('2', 'Participantes', PARTICIPANTS_STARTER),
+    t('3', 'Objetivos y resultados'),
+    p('4', 'Entregables aceptados', DELIVERABLES_STARTER),
+    t('5', 'Pendientes, garantía y soporte', 'periodo de garantía (inicio y fin) y pendientes con responsable'),
+    t('6', 'Lecciones aprendidas'),
+    p('7', 'Firmas', SIGNATURES_STARTER),
   ],
   'ACT-CAP': [
-    t('1', 'Datos de la capacitación'),
+    t('1', 'Datos de la capacitación', 'fecha, lugar o enlace y duración'),
     p('2', 'Participantes', PARTICIPANTS_STARTER),
     t('3', 'Temas'),
     t('4', 'Evaluación'),
+    p('5', 'Firmas', SIGNATURES_STARTER),
   ],
   'ACT-TRA': [
-    t('1', 'Datos'),
-    t('2', 'Componentes transferidos'),
-    t('3', 'Accesos entregados', 'qué accesos y a quién; nunca escribir contraseñas'),
-    t('4', 'Conformidad'),
+    t('1', 'Datos de la transferencia', 'fecha, lugar o enlace'),
+    p('2', 'Participantes', PARTICIPANTS_STARTER),
+    t('3', 'Componentes transferidos'),
+    t('4', 'Accesos entregados', 'qué accesos y a quién; nunca escribir contraseñas'),
+    t('5', 'Conformidad', 'quién la otorga, fecha y si es con o sin observaciones'),
+    p('6', 'Firmas', SIGNATURES_STARTER),
   ],
 };
 
