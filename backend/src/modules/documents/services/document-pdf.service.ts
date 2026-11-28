@@ -118,19 +118,11 @@ export class DocumentPdfService {
   private drawSignatories(doc: PDFKit.PDFDocument, sigs: DocumentSignatory[]) {
     const STATUS_LABEL: Record<string, string> = {
       PENDING: 'Pendiente',
-      SIGNED: 'Firmó ✓',
+      SIGNED: 'Firmó',
       REFUSED: 'No quiso firmar',
       ABSENT_EARLY: 'Asistió y se ausentó',
       ABSENT: 'No asistió',
     };
-    const STATUS_COLOR: Record<string, string> = {
-      PENDING: PDF_COLORS.muted,
-      SIGNED: '#16a34a',
-      REFUSED: '#dc2626',
-      ABSENT_EARLY: '#d97706',
-      ABSENT: PDF_COLORS.muted,
-    };
-
     const pageW = doc.page.width;
     const left = doc.page.margins.left;
     const usable = pageW - left - doc.page.margins.right;
@@ -151,61 +143,18 @@ export class DocumentPdfService {
       .text('FIRMANTES Y CONFORMIDAD', left, doc.y);
     doc.moveDown(0.5);
 
-    // Cabecera de tabla
-    const colW = [usable * 0.28, usable * 0.14, usable * 0.18, usable * 0.14, usable * 0.26];
-    const headers = ['Nombre', 'Tipo', 'Cargo', 'N° Doc', 'Conformidad'];
-    const ROW_H = 18;
-    const headerY = doc.y;
-
-    doc.rect(left, headerY, usable, ROW_H).fill('#F1F5F9');
-    doc.fillColor(PDF_COLORS.muted).font('Helvetica-Bold').fontSize(7.5);
-    let cx = left + 4;
-    headers.forEach((h, i) => {
-      doc.text(h, cx, headerY + 5, { width: colW[i] - 4, lineBreak: false });
-      cx += colW[i];
-    });
-
-    // Filas
-    doc.font('Helvetica').fontSize(8).fillColor(PDF_COLORS.ink);
-    sigs.forEach((s, idx) => {
-      const rowY = headerY + ROW_H + idx * ROW_H;
-
-      // Fondo alternado
-      if (idx % 2 === 1) {
-        doc.rect(left, rowY, usable, ROW_H).fill('#F8FAFC');
-      }
-
-      const cells = [
-        s.fullName,
-        s.kind === 'INTERNAL' ? 'Interno' : 'Externo',
-        s.role ?? '—',
-        s.documentNumber ?? '—',
-        STATUS_LABEL[s.conformityStatus] ?? s.conformityStatus,
-      ];
-
-      let cellX = left + 4;
-      cells.forEach((val, i) => {
-        const color =
-          i === 4 ? (STATUS_COLOR[s.conformityStatus] ?? PDF_COLORS.ink) : PDF_COLORS.ink;
-        const bold = i === 4 && s.conformityStatus !== 'PENDING';
-        doc
-          .font(bold ? 'Helvetica-Bold' : 'Helvetica')
-          .fillColor(color)
-          .text(val, cellX, rowY + 5, { width: colW[i] - 4, lineBreak: false, ellipsis: true });
-        cellX += colW[i];
-      });
-    });
-
-    // Borde exterior de la tabla
-    const tableH = ROW_H + sigs.length * ROW_H;
-    doc
-      .strokeColor(PDF_COLORS.border)
-      .lineWidth(0.5)
-      .rect(left, headerY, usable, tableH)
-      .stroke();
-
+    // La tabla común: pagina sola y repite la cabecera si los firmantes no caben en la página.
+    const cell = (v: string | null | undefined) => (v ?? '').replace(/[|\r\n]+/g, ' ').trim() || '—';
+    this.md.drawTable(doc, [
+      '| Nombre | Tipo | Cargo | N° Doc | Conformidad |',
+      '| --- | --- | --- | --- | --- |',
+      ...sigs.map(
+        (s) =>
+          `| ${cell(s.fullName)} | ${s.kind === 'INTERNAL' ? 'Interno' : 'Externo'} | ${cell(s.role)} | ${cell(s.documentNumber)} | ${STATUS_LABEL[s.conformityStatus] ?? s.conformityStatus} |`,
+      ),
+    ]);
     doc.fillColor(PDF_COLORS.ink);
-    doc.y = headerY + tableH + 12;
+    doc.moveDown(0.6);
   }
 
   private drawFooters(doc: PDFKit.PDFDocument, ctx: DocumentPdfContext) {

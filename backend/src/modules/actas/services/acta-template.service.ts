@@ -1,3 +1,4 @@
+import { formatPeruDateTime } from '../../../common/peru-date-time';
 import { Injectable } from '@nestjs/common';
 import { Meeting } from '../../meetings/entities/meeting.entity';
 import { Participant } from '../../participants/entities/participant.entity';
@@ -16,7 +17,7 @@ export class ActaTemplateService {
     lines.push(`# Acta de reunión — ${meeting.title}`);
     lines.push('');
     lines.push(
-      `**Fecha:** ${meeting.scheduledAt.toISOString().slice(0, 16).replace('T', ' ')}`,
+      `**Fecha:** ${formatPeruDateTime(meeting.scheduledAt, 'long')}`,
     );
     if (meeting.location) lines.push(`**Ubicación:** ${meeting.location}`);
     lines.push('');
@@ -71,7 +72,7 @@ export class ActaTemplateService {
     const lines: string[] = [];
     lines.push(`# Acta — ${meeting.title}`);
     lines.push('');
-    lines.push(`**Fecha:** ${meeting.scheduledAt.toISOString().slice(0, 16).replace('T', ' ')}`);
+    lines.push(`**Fecha:** ${formatPeruDateTime(meeting.scheduledAt, 'long')}`);
     if (meeting.location) lines.push(`**Ubicación:** ${meeting.location}`);
     lines.push('');
 
