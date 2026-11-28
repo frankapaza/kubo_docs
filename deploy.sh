@@ -46,6 +46,8 @@ set -e
 # imagenes por seccion de los entregables; aplicarla igual, a mano.
 # Migracion 045 (045_participantes_telefono): telefono opcional de los
 # participantes; aplicarla igual, a mano.
+# Migracion 046 (046_acta_expediente): vinculo del acta con su entregable
+# del expediente; aplicarla igual, a mano.
 cd /home/kubo/kubo
 git pull
 docker compose build backend monitor-worker web

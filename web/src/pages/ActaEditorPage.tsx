@@ -7,11 +7,12 @@ import { projectsApi } from '../api/projects.api';
 import { signaturesApi, ActaSignature, isComplete } from '../api/signatures.api';
 import SignDialog, { SignDialogParticipant } from './acta/SignDialog';
 import ActaAnnexesCard from './acta/ActaAnnexesCard';
+import ActaExpedienteCard from './acta/ActaExpedienteCard';
 import { useAuthedImage } from '../lib/useAuthedImage';
 import type { BacklogEpic, BacklogResult } from '../api/types';
 import { integrationsApi, type Integration, type JiraProject } from '../api/integrations.api';
 import { useAuth } from '../auth/AuthContext';
-import { canApproveActa, canManageUsers } from '../auth/permissions';
+import { canApproveActa, canLeadProject, canManageUsers } from '../auth/permissions';
 import { Button } from '../components/ui/Button';
 import { Card, CardBody, CardHeader } from '../components/ui/Card';
 import { ActaStatusBadge, Badge } from '../components/ui/Badge';
@@ -551,6 +552,10 @@ export default function ActaEditorPage() {
 
       <div className="no-print">
         <ActaAnnexesCard actaId={aid} readOnly={readOnly} />
+      </div>
+
+      <div className="no-print">
+        <ActaExpedienteCard acta={acta} projectId={projectId} canLead={canLeadProject(user)} />
       </div>
 
       {backlogOpen && backlog && (

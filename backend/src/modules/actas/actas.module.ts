@@ -20,13 +20,14 @@ import { AgendaModule } from '../agenda/agenda.module';
 import { TranscriptionsModule } from '../transcriptions/transcriptions.module';
 import { AudioModule } from '../audio/audio.module';
 import { ProjectsModule } from '../projects/projects.module';
+import { User } from '../users/entities/user.entity';
 import { AIModule } from '../ai/ai.module';
 import { IntegrationsModule } from '../integrations/integrations.module';
 import { WorkspaceModule } from '../workspace/workspace.module';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Acta, ActaSignature, ActaAnnex, Participant, Meeting]),
+    TypeOrmModule.forFeature([Acta, ActaSignature, ActaAnnex, Participant, Meeting, User]),
     MeetingsModule,
     ParticipantsModule,
     AgendaModule,

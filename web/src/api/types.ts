@@ -290,6 +290,8 @@ export interface Acta {
   contentMarkdown: string;
   version: number;
   exportedPdfKey: string | null;
+  /** Entregable del expediente al que se llevó (migración 046). */
+  deliverableId?: number | null;
 }
 
 export type ProjectMemberRole = 'OWNER' | 'EDITOR' | 'VIEWER';

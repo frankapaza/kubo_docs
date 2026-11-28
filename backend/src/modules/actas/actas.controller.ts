@@ -89,6 +89,16 @@ export class ActasController {
     return this.service.exportToJira(id, dto.integrationId, dto.projectKey, dto.backlog);
   }
 
+  @Post('actas/:id/expediente')
+  sendToExpediente(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: AuthUser,
+    @Body('target') target?: string,
+  ) {
+    const t = target === 'ACT_INI' || target === 'ACT_REU' ? target : 'AUTO';
+    return this.service.sendToExpediente(id, user, t);
+  }
+
   @Post('actas/:id/approve')
   @HttpCode(200)
   @Roles('ADMIN', 'PRODUCT_OWNER', 'SCRUM_MASTER')

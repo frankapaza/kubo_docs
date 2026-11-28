@@ -44,6 +44,10 @@ export class Acta {
   @Column({ name: 'exported_pdf_key', type: 'varchar', length: 500, nullable: true })
   exportedPdfKey!: string | null;
 
+  /** Entregable del expediente al que se llevó (migración 046). */
+  @Column({ name: 'deliverable_id', type: 'bigint', unsigned: true, nullable: true })
+  deliverableId!: number | null;
+
   @Column({ type: 'int', default: 1 })
   version!: number;
 

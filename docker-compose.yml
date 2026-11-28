@@ -110,6 +110,8 @@ services:
       - ./backend/sql/migrations/044_editor_entregables.sql:/docker-entrypoint-initdb.d/044_editor_entregables.sql:ro
       # La 045: teléfono opcional de los participantes de una reunión.
       - ./backend/sql/migrations/045_participantes_telefono.sql:/docker-entrypoint-initdb.d/045_participantes_telefono.sql:ro
+      # La 046: vínculo del acta con su entregable del expediente.
+      - ./backend/sql/migrations/046_acta_expediente.sql:/docker-entrypoint-initdb.d/046_acta_expediente.sql:ro
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p$$MYSQL_ROOT_PASSWORD"]
       interval: 10s
