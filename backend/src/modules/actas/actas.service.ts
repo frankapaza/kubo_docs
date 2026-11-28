@@ -414,6 +414,7 @@ export class ActasService {
       { buffer, filename: `${label}.pdf`, note: `Acta de la reunión «${meeting.title}» (Kubo Platform)` },
       user.id,
     );
+    await this.expediente.submit(project, did, 'Revisada y aprobada en Kubo Platform como acta de reunión', user.id);
     let view = await this.expediente.approve(project, did, `Acta aprobada en la reunión «${meeting.title}»`, user.id);
     const sigs = await this.signatures.find({ where: { actaId: acta.id } });
     if (sigs.length > 0 && sigs.every((s) => isSignatureComplete(s))) {

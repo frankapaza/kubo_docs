@@ -12,23 +12,24 @@ import {
 } from './deliverable-catalog';
 
 describe('catálogo del expediente', () => {
-  it('trae los 20 entregables, sin códigos repetidos', () => {
-    expect(CATALOG).toHaveLength(20);
-    expect(new Set(CATALOG.map((e) => e.type)).size).toBe(20);
+  it('trae los 23 entregables, sin códigos repetidos (con plan, trazabilidad e informe de solución)', () => {
+    expect(CATALOG).toHaveLength(23);
+    expect(new Set(CATALOG.map((e) => e.type)).size).toBe(23);
+    expect(CATALOG.slice(-3).map((e) => e.type)).toEqual(['PLA-PRO', 'MAT-TRA', 'INF-SOL']);
   });
 
   it('la obligatoriedad depende del tipo de trabajo', () => {
     const cro = catalogEntry('CRO-PRO')!;
     expect(requirementFor(cro, 'TRADICIONAL')).toBe('O');
-    expect(requirementFor(cro, 'AGIL')).toBe('NA');
+    expect(requirementFor(cro, 'AGIL')).toBe('OP');
     const des = catalogEntry('MAN-DES')!;
     expect(requirementFor(des, 'CORRECTIVO')).toBe('O');
     expect(requirementFor(catalogEntry('PRU-FUN')!, 'CORRECTIVO')).toBe('OP');
   });
 
-  it('un correctivo solo pide manual de despliegue y pase a producción', () => {
+  it('un correctivo pide pruebas, conformidad, despliegue, pase a producción e informe de solución', () => {
     const obligatorios = CATALOG.filter((e) => requirementFor(e, 'CORRECTIVO') === 'O').map((e) => e.type);
-    expect(obligatorios).toEqual(['MAN-DES', 'SOL-PAP']);
+    expect(obligatorios).toEqual(['INF-PRU', 'ACT-USU', 'MAN-DES', 'SOL-PAP', 'INF-SOL']);
   });
 
   it('rechaza un tipo de trabajo desconocido', () => {
@@ -78,6 +79,8 @@ describe('transiciones', () => {
   it('rechaza saltos que no tienen sentido', () => {
     expect(() => assertTransition('PENDIENTE', 'APPROVE')).toThrow(/No se puede aprobar un entregable en estado «Pendiente»/);
     expect(() => assertTransition('BORRADOR', 'SIGN')).toThrow();
+    // ISO 9001 7.5.2: no se aprueba sin pasar por revisión.
+    expect(() => assertTransition('BORRADOR', 'APPROVE')).toThrow(/aprobar/);
     expect(() => assertTransition('NO_APLICA', 'UPLOAD')).toThrow();
     expect(() => assertTransition('BORRADOR', 'NOT_APPLICABLE')).toThrow();
     expect(() => assertTransition('PENDIENTE', 'REOPEN')).toThrow();

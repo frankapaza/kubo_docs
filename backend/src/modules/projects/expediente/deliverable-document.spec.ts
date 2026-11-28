@@ -15,9 +15,17 @@ describe('plantillas', () => {
     for (const e of CATALOG) expect(DEFAULT_TEMPLATES[e.type]?.length).toBeGreaterThan(2);
   });
 
+  it('cada acta cierra con su bloque de firmas', () => {
+    for (const type of ['ACT-INI', 'ACT-APRO', 'ACT-USU', 'ACT-REU', 'ACT-CIE', 'ACT-CAP', 'ACT-TRA']) {
+      const last = DEFAULT_TEMPLATES[type][DEFAULT_TEMPLATES[type].length - 1];
+      expect(last.title).toBe('Firmas');
+      expect(last.starter).toMatch(/^\| Rol \| Nombre \| Cargo \| DNI \| Firma \| Fecha \|/);
+    }
+  });
+
   it('un documento nuevo trae cada sección con su guía por completar', () => {
     const s = sectionsFromTemplate(DEFAULT_TEMPLATES['DOC-ANA']);
-    expect(s[1]).toEqual({ key: 'sec-2', num: '1.2', title: 'Alcance', body: '[Completar] módulos incluidos y excluidos.' });
+    expect(s[2]).toEqual({ key: 'sec-3', num: '1.2', title: 'Alcance', body: '[Completar] módulos incluidos y excluidos.' });
     expect(s.every((x) => sectionStatus(x.body) === 'PENDIENTE')).toBe(true);
   });
 

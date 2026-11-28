@@ -103,24 +103,24 @@ async function started(type: 'TRADICIONAL' | 'AGIL' | 'CORRECTIVO' = 'AGIL') {
 }
 
 describe('ExpedienteService · tipo de trabajo', () => {
-  it('al elegir el tipo crea los 20 entregables, numerados y con su obligatoriedad', async () => {
+  it('al elegir el tipo crea los 23 entregables, numerados y con su obligatoriedad', async () => {
     const t = make();
     const view = await t.svc.setWorkType(t.project, 'AGIL', 9);
-    expect(view.deliverables).toHaveLength(20);
+    expect(view.deliverables).toHaveLength(23);
     expect(view.project.workTypeLabel).toBe('Desarrollo ágil');
-    const cro = view.deliverables.find((d) => d.type === 'CRO-PRO')!;
-    expect(cro).toMatchObject({ requirement: 'NA', status: 'NO_APLICA', autoNa: true });
-    expect(cro.naReason).toMatch(/desarrollo ágil/);
+    const sol = view.deliverables.find((d) => d.type === 'INF-SOL')!;
+    expect(sol).toMatchObject({ requirement: 'NA', status: 'NO_APLICA', autoNa: true });
+    expect(sol.naReason).toMatch(/desarrollo ágil/);
     const ini = view.deliverables[0];
     expect(ini).toMatchObject({ type: 'ACT-INI', correlative: 1, status: 'PENDIENTE', version: null });
     expect(ini.nomenclature).toBe('KUBO-COB-0001-ACT-INI Vx.y');
-    expect(view.summary).toMatchObject({ total: 19, notApplicable: 1, pending: 19, approved: 0 });
+    expect(view.summary).toMatchObject({ total: 22, notApplicable: 1, pending: 22, approved: 0 });
   });
 
   it('cambiar el tipo recalcula: lo que deja de aplicar se marca solo y vuelve si aplica otra vez', async () => {
     const t = await started('AGIL');
     let view = await t.svc.setWorkType(t.project, 'CORRECTIVO', 9);
-    expect(t.deliverables.rows).toHaveLength(20);
+    expect(t.deliverables.rows).toHaveLength(23);
     expect(view.deliverables.find((d) => d.type === 'ACT-INI')).toMatchObject({ status: 'NO_APLICA', autoNa: true });
     expect(view.deliverables.find((d) => d.type === 'MAN-DES')).toMatchObject({ status: 'PENDIENTE', requirement: 'O' });
     view = await t.svc.setWorkType(t.project, 'TRADICIONAL', 9);
@@ -152,7 +152,9 @@ describe('ExpedienteService · ciclo de un entregable', () => {
     expect(d.status).toBe('EN_REVISION');
     d = await t.svc.observe(t.project, id, 'Falta el alcance', 9);
     expect(d).toMatchObject({ status: 'BORRADOR', version: '0.2' });
-    d = await t.svc.approve(t.project, id, null, 9);
+    await expect(t.svc.approve(t.project, id, null, 10)).rejects.toMatchObject({ status: 409 });
+    await t.svc.submit(t.project, id, null, 9);
+    d = await t.svc.approve(t.project, id, null, 10);
     expect(d).toMatchObject({ status: 'APROBADO', version: '1.0' });
     d = await t.svc.sign(t.project, id, { buffer: PDF, filename: 'firmado.pdf' }, null, 9);
     expect(d).toMatchObject({ status: 'FIRMADO', version: '1.0', lastFile: { filename: 'firmado.pdf' } });
@@ -161,7 +163,7 @@ describe('ExpedienteService · ciclo de un entregable', () => {
 
     const h = await t.svc.history(t.project, id);
     expect(h.map((x) => [x.action, x.version])).toEqual([
-      ['E', '0.1'], ['E', '0.2'], ['R', '0.2'], ['R', '0.2'], ['A', '1.0'], ['F', '1.0'], ['E', '1.1'],
+      ['E', '0.1'], ['E', '0.2'], ['R', '0.2'], ['R', '0.2'], ['R', '0.2'], ['A', '1.0'], ['F', '1.0'], ['O', '1.0'], ['E', '1.1'],
     ]);
     expect(h[0]).toMatchObject({ actionLabel: 'Elaborado', note: 'Primer borrador', actorName: 'Ana Pérez' });
     expect(h[3].note).toBe('Falta el alcance');
@@ -258,10 +260,10 @@ describe('ExpedienteService · agregados a mano', () => {
   it('otra acta de reunión toma el siguiente correlativo y se puede borrar mientras no tenga historial', async () => {
     const t = await started();
     const d = await t.svc.add(t.project, 'ACT-REU', 'Acta de reunión · avance 2');
-    expect(d).toMatchObject({ correlative: 21, requirement: 'OP', fromCatalog: false, name: 'Acta de reunión · avance 2' });
-    expect(d.nomenclature).toBe('KUBO-COB-0021-ACT-REU Vx.y');
+    expect(d).toMatchObject({ correlative: 24, requirement: 'OP', fromCatalog: false, name: 'Acta de reunión · avance 2' });
+    expect(d.nomenclature).toBe('KUBO-COB-0024-ACT-REU Vx.y');
     await t.svc.remove(t.project, d.id);
-    expect(t.deliverables.rows).toHaveLength(20);
+    expect(t.deliverables.rows).toHaveLength(23);
   });
 
   it('no borra uno del catálogo ni uno con historial; exige el tipo de trabajo antes', async () => {
@@ -298,7 +300,8 @@ describe('ExpedienteService · descarga del expediente', () => {
   it('lleva el último archivo de cada entregable con su nomenclatura, por fase, y el índice', async () => {
     const t = await started();
     await t.svc.upload(t.project, t.byType('ACT-INI').id, { buffer: PDF, filename: 'inicio.pdf' }, 9);
-    await t.svc.approve(t.project, t.byType('ACT-INI').id, null, 9);
+    await t.svc.submit(t.project, t.byType('ACT-INI').id, null, 9);
+    await t.svc.approve(t.project, t.byType('ACT-INI').id, 'Revisada en la reunión de inicio', 9);
     await t.svc.upload(t.project, t.byType('MAN-DES').id, { buffer: PDF, filename: 'deploy.pdf' }, 9);
     const z = await t.svc.zip(t.project);
     expect(z.filename).toMatch(/^KUBO-COB-Expediente-\d{4}-\d{2}-\d{2}\.zip$/);
@@ -312,7 +315,7 @@ describe('ExpedienteService · descarga del expediente', () => {
     const csv = files['indice.csv'].toString('utf8');
     expect(csv.startsWith('﻿Correlativo;Código;Entregable')).toBe(true);
     expect(csv).toContain('0001;ACT-INI;Acta de inicio;Inicio;Obligatorio;Aprobado;1.0;KUBO-COB-0001-ACT-INI V1.0;1. Inicio/KUBO-COB-0001-ACT-INI V1.0.pdf;');
-    expect(csv.split('\r\n').filter(Boolean)).toHaveLength(21);
+    expect(csv.split('\r\n').filter(Boolean)).toHaveLength(24);
   });
 
   it('el archivo lleva la extensión de su tipo real, no la del nombre subido', async () => {
@@ -375,7 +378,7 @@ describe('ExpedienteService · documento en línea', () => {
   it('rechaza un documento inválido y uno «no aplica»', async () => {
     const t = await started();
     await expect(t.svc.saveDocument(t.project, t.byType('DOC-ANA').id, [], null, null, 9)).rejects.toMatchObject({ status: 400 });
-    await expect(t.svc.saveDocument(t.project, t.byType('CRO-PRO').id, SECTIONS, null, null, 9)).rejects.toMatchObject({ status: 409 });
+    await expect(t.svc.saveDocument(t.project, t.byType('INF-SOL').id, SECTIONS, null, null, 9)).rejects.toMatchObject({ status: 409 });
   });
 
   it('el PDF lleva carátula, historial, secciones, figuras y anexos; el .zip lo incluye', async () => {
@@ -430,5 +433,37 @@ describe('revisión de la entrega 4 · expediente', () => {
     const doc = await t.svc.loadDocument(t.project, id);
     expect(doc.documentVersion).toBe('0.1');
     expect(doc.deliverable).toMatchObject({ version: '0.2', current: 'FILE' });
+  });
+});
+
+describe('revisión ISO 29110 / 9001', () => {
+  it('quien elaboró solo aprueba dejando el motivo en la nota', async () => {
+    const t = await started();
+    const id = t.byType('MAN-DES').id;
+    await t.svc.upload(t.project, id, { buffer: PDF, filename: 'm.pdf' }, 9);
+    await t.svc.submit(t.project, id, null, 9);
+    await expect(t.svc.approve(t.project, id, null, 9)).rejects.toThrow(/tú mismo elaboraste/);
+    const d = await t.svc.approve(t.project, id, 'Equipo de una persona', 9);
+    expect(d).toMatchObject({ status: 'APROBADO', version: '1.0' });
+  });
+
+  it('un expediente creado antes recibe los entregables nuevos del catálogo al abrirlo', async () => {
+    const t = await started();
+    for (const type of ['PLA-PRO', 'MAT-TRA', 'INF-SOL']) t.deliverables.rows.splice(t.deliverables.rows.findIndex((r) => r.type === type), 1);
+    expect(t.deliverables.rows).toHaveLength(20);
+    const view = await t.svc.get(t.project);
+    expect(view.deliverables).toHaveLength(23);
+    const pla = view.deliverables.find((d) => d.type === 'PLA-PRO')!;
+    expect(pla).toMatchObject({ status: 'PENDIENTE', requirement: 'O', phase: 'PLANIFICACION' });
+    expect(pla.correlative).toBeGreaterThan(20);
+  });
+
+  it('la obligatoriedad nueva llega a los pendientes, no a lo trabajado', async () => {
+    const t = await started('AGIL');
+    t.byType('CRO-PRO').requirement = 'NA';
+    t.byType('CRO-PRO').status = 'NO_APLICA';
+    t.byType('CRO-PRO').autoNa = 1;
+    const view = await t.svc.get(t.project);
+    expect(view.deliverables.find((d) => d.type === 'CRO-PRO')).toMatchObject({ requirement: 'OP', status: 'PENDIENTE' });
   });
 });

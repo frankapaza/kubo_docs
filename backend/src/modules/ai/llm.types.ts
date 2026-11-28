@@ -1,4 +1,6 @@
 export interface ActaDraftJson {
+  /** Para qué se convocó la reunión (opcional en respuestas antiguas). */
+  objetivo?: string;
   resumen: string;
   agenda: string[];
   desarrollo: string;
@@ -8,6 +10,8 @@ export interface ActaDraftJson {
     descripcion: string;
     fechaLimite: string | null;
   }>;
+  /** Próxima reunión, solo si se acordó. */
+  proximaReunion?: { fecha: string | null; temas: string[] } | null;
 }
 
 export type LLMMeetingType =

@@ -35,6 +35,9 @@ export const CATALOG_TYPES: { type: string; name: string }[] = [
   { type: 'ACT-CIE', name: 'Acta de cierre' },
   { type: 'ACT-CAP', name: 'Acta de capacitación' },
   { type: 'ACT-TRA', name: 'Acta de transferencia' },
+  { type: 'PLA-PRO', name: 'Plan del proyecto' },
+  { type: 'MAT-TRA', name: 'Matriz de trazabilidad' },
+  { type: 'INF-SOL', name: 'Informe de solución' },
 ];
 
 const SOURCE_LABEL: Record<ResolvedTemplate['source'], string> = {
