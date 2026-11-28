@@ -14,7 +14,8 @@ import { StorageModule } from '../../common/storage/storage.module';
 import { ProjectDeliverable } from './expediente/entities/project-deliverable.entity';
 import { ProjectDeliverableVersion } from './expediente/entities/project-deliverable-version.entity';
 import { ExpedienteService } from './expediente/expediente.service';
-import { ExpedienteController } from './expediente/expediente.controller';
+import { ExampleProjectController, ExpedienteController } from './expediente/expediente.controller';
+import { ExampleProjectService } from './expediente/example-project.service';
 import { Client } from '../clients/entities/client.entity';
 import { AIModule } from '../ai/ai.module';
 import { DeliverableTemplate } from './expediente/entities/deliverable-template.entity';
@@ -43,9 +44,10 @@ import {
     ProjectMembersService,
     ProjectMembersRepository,
     ExpedienteService,
+    ExampleProjectService,
     DeliverableDocumentService,
   ],
-  controllers: [ProjectsController, ProjectMembersController, ExpedienteController,
+  controllers: [ProjectsController, ProjectMembersController, ExpedienteController, ExampleProjectController,
     DeliverableDocumentController,
     DeliverableTemplatesController,
   ],

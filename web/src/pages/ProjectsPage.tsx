@@ -4,7 +4,8 @@ import { FormEvent, useEffect, useState } from 'react';
 import { projectsApi } from '../api/projects.api';
 import { clientsApi } from '../api/clients.api';
 import { useAuth } from '../auth/AuthContext';
-import { canCreateProject } from '../auth/permissions';
+import { canCreateProject, canManageUsers } from '../auth/permissions';
+import { expedienteApi } from '../api/expediente.api';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { Card } from '../components/ui/Card';
@@ -121,6 +122,22 @@ export default function ProjectsPage() {
               );
             })}
           </div>
+          {canManageUsers(user) && (
+            <Button
+              variant="secondary"
+              onClick={async () => {
+                try {
+                  const r = await expedienteApi.createExample();
+                  toast.success(r.created ? 'Proyecto de ejemplo creado.' : 'El proyecto de ejemplo ya existía.');
+                  navigate('/projects/' + r.projectId + '/expediente');
+                } catch {
+                  toast.error('No se pudo crear el proyecto de ejemplo.');
+                }
+              }}
+            >
+              Crear proyecto de ejemplo
+            </Button>
+          )}
           {canCreate && (
             <Button
               variant="primary"
