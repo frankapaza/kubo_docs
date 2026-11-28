@@ -42,3 +42,7 @@ tools/kubo-log-appender/out/
 agent/**/bin/
 agent/**/obj/
 agent/publish/
+
+# Instalador .exe del motor de la oficina
+desktop/installer/bin/
+desktop/installer/obj/

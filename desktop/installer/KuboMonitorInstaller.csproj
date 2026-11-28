@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Instalador del motor de la oficina (KUBO Monitor Engine) como un .exe:
+    doble clic → Windows pide permiso de administrador → una consola pide el
+    token kmp_ de la sonda e instala el servicio. Sin abrir PowerShell.
+    Va en la misma carpeta que node20\ y engine\ (el paquete de la oficina).
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <PublishTrimmed>true</PublishTrimmed>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <DebugType>none</DebugType>
+    <AssemblyName>Instalar-KUBO-Monitor</AssemblyName>
+    <RootNamespace>KuboMonitorInstaller</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Version>1.0.0</Version>
+    <Product>KUBO Monitor</Product>
+    <Company>Kubo</Company>
+    <Description>Instalador del motor de monitoreo de la oficina</Description>
+  </PropertyGroup>
+
+</Project>
