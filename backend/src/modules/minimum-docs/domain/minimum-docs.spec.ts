@@ -39,6 +39,8 @@ describe('documentos mínimos de un requerimiento', () => {
       ['MANUAL_USUARIO', 'PENDIENTE'],
       ['PASE_PRODUCCION', 'PENDIENTE'],
       ['ACTA_CONFORMIDAD', 'PENDIENTE'],
+      ['SOLICITUD_CAMBIO', 'SI_OCURRE'],
+      ['MATRIZ_TRAZABILIDAD', 'SI_OCURRE'],
     ]);
     expect(c).toMatchObject({ done: 2, total: 6 });
   });
@@ -104,5 +106,36 @@ describe('ticket reabierto', () => {
     expect(c.items.find((i) => i.code === 'CONFORMIDAD_CLIENTE')!.state).toBe('PENDIENTE');
     const fresh = row('CONFORMIDAD_CLIENTE', 'LISTO', { byClient: true, updatedAt: new Date('2026-11-28T09:30:00Z') });
     expect(ticketChecklist(tk({ resolvedAt }) as any, [fresh] as any, new Date('2026-11-28T10:00:00Z')).items[3].state).toBe('LISTO');
+  });
+});
+
+describe('documentos condicionales del requerimiento («solo si ocurre»)', () => {
+  const facts = {
+    descriptionMd: 'Exportar a Excel',
+    acceptanceCriteria: ['Descarga el archivo'],
+    hasSpecDoc: false,
+    accepted: true,
+    dueDate: '2026-12-20',
+    hasManualDoc: true,
+    hasActaDoc: true,
+  };
+  const listo = (code: string) => ({ code, status: 'LISTO' as const, note: 'ok', filename: null, byClient: false, updatedAt: new Date() });
+
+  it('sin activar no cuentan ni bloquean el cierre', () => {
+    const c = workItemChecklist(facts, [listo('EVIDENCIA_PRUEBAS'), listo('PASE_PRODUCCION')]);
+    expect(c.items.find((i) => i.code === 'SOLICITUD_CAMBIO')).toMatchObject({ state: 'SI_OCURRE', when: expect.stringMatching(/Solo si/) });
+    expect(c.items.find((i) => i.code === 'MATRIZ_TRAZABILIDAD')!.state).toBe('SI_OCURRE');
+    expect(c).toMatchObject({ done: 6, total: 6, missing: [] });
+    expect(() => assertComplete('el requerimiento', c)).not.toThrow();
+  });
+
+  it('al marcar «ocurrió» pasan a ser obligatorios y bloquean hasta estar listos', () => {
+    const ocurrio = { code: 'SOLICITUD_CAMBIO', status: 'OCURRIO' as const, note: 'El cliente movió la fecha al 15/01', filename: null, byClient: false, updatedAt: new Date() };
+    const c = workItemChecklist(facts, [listo('EVIDENCIA_PRUEBAS'), listo('PASE_PRODUCCION'), ocurrio]);
+    expect(c.items.find((i) => i.code === 'SOLICITUD_CAMBIO')).toMatchObject({ state: 'PENDIENTE', detail: 'El cliente movió la fecha al 15/01' });
+    expect(c).toMatchObject({ done: 6, total: 7, missing: ['Solicitud de cambio'] });
+    expect(() => assertComplete('el requerimiento', c)).toThrow();
+    const done = workItemChecklist(facts, [listo('EVIDENCIA_PRUEBAS'), listo('PASE_PRODUCCION'), listo('SOLICITUD_CAMBIO')]);
+    expect(done).toMatchObject({ done: 7, total: 7, missing: [] });
   });
 });

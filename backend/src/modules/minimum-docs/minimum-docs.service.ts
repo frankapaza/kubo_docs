@@ -103,9 +103,15 @@ export class MinimumDocsService {
     if (def.autoOnly) {
       throw new BadRequestException({ code: 'BAD_INPUT', message: `«${def.name}» se completa solo; no se marca a mano.` });
     }
-    const status = input.status === 'NO_APLICA' ? 'NO_APLICA' : input.status === 'LISTO' ? 'LISTO' : null;
-    if (!status) throw new BadRequestException({ code: 'BAD_INPUT', message: 'El estado debe ser LISTO o NO_APLICA.' });
+    const status = input.status === 'NO_APLICA' ? 'NO_APLICA' : input.status === 'LISTO' ? 'LISTO' : input.status === 'OCURRIO' ? 'OCURRIO' : null;
+    if (!status) throw new BadRequestException({ code: 'BAD_INPUT', message: 'El estado debe ser LISTO, NO_APLICA u OCURRIO.' });
+    if (status === 'OCURRIO' && !def.when) {
+      throw new BadRequestException({ code: 'BAD_INPUT', message: `«${def.name}» siempre se exige; no hace falta activarlo.` });
+    }
     const note = input.note?.trim().slice(0, 1000) || null;
+    if (status === 'OCURRIO' && !note) {
+      throw new BadRequestException({ code: 'BAD_INPUT', message: 'Escribe qué ocurrió (por ejemplo, qué cambió y cuándo).' });
+    }
     if (status === 'NO_APLICA' && !note) {
       throw new BadRequestException({ code: 'BAD_INPUT', message: 'Escribe por qué no aplica.' });
     }
@@ -210,6 +216,26 @@ export class MinimumDocsService {
       updatedByClientUserId: clientUserId,
     });
     return this.ticketChecklist(ticketId);
+  }
+
+  /**
+   * Si el cliente ya confirmó la resolución vigente (para que el portal no
+   * vuelva a ofrecer el botón al recargar). Una conformidad anterior a una
+   * reapertura no cuenta.
+   */
+  async clientConformity(ticketId: number, clientId: number): Promise<{ confirmed: boolean; confirmedAt: Date | null }> {
+    const t = await this.tickets.findOne({ where: { id: ticketId } });
+    if (!t || Number(t.clientId) !== Number(clientId) || isInternalTicketOrigin((t as { origin?: string }).origin)) {
+      throw new NotFoundException({ code: 'NOT_FOUND', message: 'Ticket no encontrado.' });
+    }
+    const row = await this.repo.findOne({ where: { subjectType: 'TICKET', subjectId: ticketId, code: 'CONFORMIDAD_CLIENTE' } });
+    const resolvedAt = (t as { resolvedAt?: Date | null }).resolvedAt ?? null;
+    const valid =
+      !!row &&
+      row.status === 'LISTO' &&
+      row.updatedByClientUserId != null &&
+      (resolvedAt == null || new Date(row.updatedAt).getTime() >= new Date(resolvedAt).getTime());
+    return { confirmed: valid, confirmedAt: valid ? row!.updatedAt : null };
   }
 
   /** Requerimientos y tickets abiertos de un cliente con su avance de documentos (pestaña del expediente). */

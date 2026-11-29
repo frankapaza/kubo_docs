@@ -6,7 +6,9 @@ export interface MinimumDocItem {
   code: string;
   name: string;
   how: string;
-  state: 'LISTO' | 'PENDIENTE' | 'NO_APLICA';
+  state: 'LISTO' | 'PENDIENTE' | 'NO_APLICA' | 'SI_OCURRE';
+  /** Condicional: cuándo se exige. */
+  when?: string | null;
   source: 'AUTO' | 'MANUAL' | 'CLIENTE' | null;
   detail: string | null;
   filename: string | null;
@@ -36,7 +38,7 @@ const base = (s: MinimumSubject, id: number) => `/minimum-docs/${s}/${id}`;
 
 export const minimumDocsApi = {
   get: (s: MinimumSubject, id: number) => api.get<MinimumChecklist>(base(s, id)).then((r) => r.data),
-  mark: (s: MinimumSubject, id: number, code: string, input: { status: 'LISTO' | 'NO_APLICA'; note?: string; file?: File | null }) => {
+  mark: (s: MinimumSubject, id: number, code: string, input: { status: 'LISTO' | 'NO_APLICA' | 'OCURRIO'; note?: string; file?: File | null }) => {
     const form = new FormData();
     form.append('status', input.status);
     if (input.note) form.append('note', input.note);

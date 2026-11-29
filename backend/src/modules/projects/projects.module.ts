@@ -19,6 +19,10 @@ import { Client } from '../clients/entities/client.entity';
 import { AIModule } from '../ai/ai.module';
 import { DeliverableTemplate } from './expediente/entities/deliverable-template.entity';
 import { DeliverableAttachment } from './expediente/entities/deliverable-attachment.entity';
+import { DeliverableSignature } from './expediente/entities/deliverable-signature.entity';
+import { DeliverableSignaturesService } from './expediente/deliverable-signatures.service';
+import { DeliverableSignaturesController, DeliverableSignPublicController } from './expediente/deliverable-signatures.controller';
+import { EmailModule } from '../email/email.module';
 import { DeliverableDocumentService } from './expediente/deliverable-document.service';
 import {
   DeliverableDocumentController,
@@ -32,10 +36,12 @@ import {
       Client,
       DeliverableTemplate,
       DeliverableAttachment,
+      DeliverableSignature,
     ]),
     AIModule,
     UsersModule,
     StorageModule,
+    EmailModule,
   ],
   providers: [
     ProjectsService,
@@ -44,10 +50,13 @@ import {
     ProjectMembersRepository,
     ExpedienteService,
     DeliverableDocumentService,
+    DeliverableSignaturesService,
   ],
   controllers: [ProjectsController, ProjectMembersController, ExpedienteController,
     DeliverableDocumentController,
     DeliverableTemplatesController,
+    DeliverableSignaturesController,
+    DeliverableSignPublicController,
   ],
   exports: [ProjectsService, ProjectMembersService, ExpedienteService, DeliverableDocumentService],
 })

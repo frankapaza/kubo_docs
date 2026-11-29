@@ -3,6 +3,7 @@ import PDFDocument from 'pdfkit';
 import { MarkdownPdf, PDF_SIZES, sanitizePdfText } from '../../../common/pdf/markdown-pdf.helper';
 import { KUBO_LOGO_PNG_BASE64 } from '../../email/kubo-logo';
 import type { DocSection } from './deliverable-document';
+import type { PdfSignature } from './deliverable-signatures.domain';
 import { isDecodablePng } from './image-check';
 import { ScheduleRow, drawableRows, parseScheduleTable } from './schedule';
 
@@ -32,6 +33,8 @@ export interface DeliverablePdfInput {
   sections: DocSection[];
   history: PdfHistoryRow[];
   attachments: PdfAttachment[];
+  /** Firmas de la versión vigente (capacitación y prototipos). */
+  signatures?: PdfSignature[];
 }
 
 const BLUE = '#053777';
@@ -95,6 +98,7 @@ export class DeliverablePdfRenderer {
         this.section(doc, s, numbered.filter((a) => a.sectionKey === s.key && a.figure != null));
         pageOf.set(s.key, this.lastSectionPage);
       }
+      if (input.signatures?.length) this.signatureBlock(doc, input.signatures);
       if (annexes.length) {
         this.annexes(doc, annexes);
         pageOf.set('__anexos', this.lastSectionPage);
@@ -324,6 +328,43 @@ export class DeliverablePdfRenderer {
     for (const a of annexes) {
       const from = a.from.num || a.from.title;
       this.image(doc, a.image, `Anexo ${a.annex} (de ${from}). ${a.caption ?? ''}`.trim());
+    }
+  }
+
+  /** Firmas en dos columnas: trazo, nombre, cargo, documento, fecha (hora de Lima) y modalidad. */
+  private signatureBlock(doc: PDFKit.PDFDocument, sigs: PdfSignature[]) {
+    const left = doc.page.margins.left;
+    const cw = this.cw(doc);
+    const colW = (cw - 24) / 2;
+    const boxH = 128;
+    doc.moveDown(1);
+    if (doc.y + 40 + boxH > doc.page.height - doc.page.margins.bottom) doc.addPage();
+    doc.font('Helvetica-Bold').fontSize(PDF_SIZES.h2).fillColor(BLUE).text('Firmas', left, doc.y, { width: cw });
+    doc.moveDown(0.5);
+    for (let i = 0; i < sigs.length; i += 2) {
+      if (doc.y + boxH > doc.page.height - doc.page.margins.bottom) doc.addPage();
+      const top = doc.y;
+      sigs.slice(i, i + 2).forEach((s, j) => {
+        const x = left + j * (colW + 24);
+        if (isDecodablePng(s.png)) {
+          try {
+            doc.image(s.png, x, top, { fit: [colW, 60] });
+          } catch {
+            /* sin trazo, quedan los datos */
+          }
+        }
+        doc.moveTo(x, top + 64).lineTo(x + colW, top + 64).lineWidth(0.75).strokeColor(INK).stroke();
+        const when = new Date(s.signedAt).toLocaleString('es-PE', { ...LIMA, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
+        const lines = [
+          s.signerName,
+          s.signerRole ?? '',
+          s.signerDocument ? `Doc. ${s.signerDocument}` : '',
+          `${when} (hora de Lima) · ${s.method === 'REMOTE' ? 'firma a distancia' : 'firma presencial'}`,
+        ].filter(Boolean);
+        doc.font('Helvetica-Bold').fontSize(9.5).fillColor(INK).text(t(lines[0]), x, top + 68, { width: colW });
+        doc.font('Helvetica').fontSize(8.5).fillColor(MUTED).text(t(lines.slice(1).join('\n')), x, doc.y, { width: colW });
+      });
+      doc.y = top + boxH;
     }
   }
 

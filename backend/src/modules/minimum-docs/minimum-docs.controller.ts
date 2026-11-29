@@ -112,6 +112,11 @@ export class ProjectMinimumDocsController {
 export class PortalTicketConformityController {
   constructor(private readonly docs: MinimumDocsService) {}
 
+  @Get()
+  status(@CurrentClientUser() user: AuthClientUser, @Param('id', ParseIntPipe) id: number) {
+    return this.docs.clientConformity(id, user.clientId);
+  }
+
   @Post()
   async confirm(
     @CurrentClientUser() user: AuthClientUser,

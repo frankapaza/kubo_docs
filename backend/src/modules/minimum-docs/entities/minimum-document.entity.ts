@@ -18,7 +18,7 @@ export class MinimumDocument {
   code!: string;
 
   @Column({ type: 'varchar', length: 10 })
-  status!: 'LISTO' | 'NO_APLICA';
+  status!: 'LISTO' | 'NO_APLICA' | 'OCURRIO';
 
   @Column({ type: 'varchar', length: 1000, nullable: true })
   note!: string | null;

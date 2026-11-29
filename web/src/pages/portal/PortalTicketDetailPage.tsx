@@ -260,6 +260,19 @@ export default function PortalTicketDetailPage() {
  */
 function ConfirmResolution({ ticketId }: { ticketId: number }) {
   const [state, setState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle');
+  // Al recargar, el portal recuerda que ya confirmó: no vuelve a ofrecer el botón.
+  useEffect(() => {
+    let cancelled = false;
+    portalApi
+      .conformityStatus(ticketId)
+      .then((r) => {
+        if (!cancelled && r.confirmed) setState('done');
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [ticketId]);
   return (
     <Card>
       <CardBody>

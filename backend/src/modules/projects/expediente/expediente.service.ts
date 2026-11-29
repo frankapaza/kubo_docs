@@ -8,6 +8,7 @@ import {
   InternalServerErrorException,
   Logger,
   NotFoundException,
+  Optional,
   PayloadTooLargeException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -44,7 +45,9 @@ import {
 import { DocSection, parseStoredSections, validateSections } from './deliverable-document';
 import { assertDeliverableFile, deliverableExtension } from './deliverable-files';
 import { DeliverablePdfRenderer } from './deliverable-pdf.renderer';
+import { signaturesForPdf } from './deliverable-signatures.domain';
 import { DeliverableAttachment } from './entities/deliverable-attachment.entity';
+import { DeliverableSignature } from './entities/deliverable-signature.entity';
 import { ProjectDeliverable } from './entities/project-deliverable.entity';
 import { DeliverableHistoryAction, ProjectDeliverableVersion } from './entities/project-deliverable-version.entity';
 
@@ -161,6 +164,7 @@ export class ExpedienteService {
     @Inject(STORAGE_SERVICE) private readonly storage: IStorageService,
     @InjectRepository(DeliverableAttachment) private readonly attachments: Repository<DeliverableAttachment>,
     @InjectRepository(Client) private readonly clients: Repository<Client>,
+    @Optional() @InjectRepository(DeliverableSignature) private readonly signatures?: Repository<DeliverableSignature>,
   ) {}
 
   private readonly pdf = new DeliverablePdfRenderer();
@@ -494,6 +498,8 @@ export class ExpedienteService {
       }),
       project.clientId ? this.clients.findOne({ where: { id: project.clientId } }) : Promise.resolve(null),
     ]);
+    const row = await this.deliverables.findOne({ where: { id: d.id } });
+    const signed = this.signatures && row ? await signaturesForPdf(this.signatures, row) : [];
     const buffer = await this.pdf.render({
       title: d.name,
       nomenclature: d.nomenclature,
@@ -505,6 +511,7 @@ export class ExpedienteService {
       sections: doc.sections,
       history: history.filter((h) => ['E', 'R', 'A', 'F'].includes(h.action)),
       attachments: images.map((a) => ({ sectionKey: a.sectionKey, place: a.place, caption: a.caption, image: a.image })),
+      signatures: signed,
     });
     const label = nomenclature(project.code, d.correlative, d.type, versionOf(doc.documentVersion));
     return { buffer, filename: `${label}.pdf` };

@@ -8,7 +8,8 @@ import { ConflictException } from '@nestjs/common';
  */
 
 export type SubjectType = 'WORK_ITEM' | 'TICKET';
-export type DocState = 'LISTO' | 'PENDIENTE' | 'NO_APLICA';
+/** SI_OCURRE: documento condicional que nadie activó; no cuenta para el cierre. */
+export type DocState = 'LISTO' | 'PENDIENTE' | 'NO_APLICA' | 'SI_OCURRE';
 
 export interface DocDefinition {
   code: string;
@@ -17,6 +18,8 @@ export interface DocDefinition {
   how: string;
   /** Se deduce solo y no admite «no aplica» (p. ej. el registro del incidente). */
   autoOnly?: boolean;
+  /** Condicional: solo se exige si ocurre (una persona lo activa con «Ocurrió» y el motivo). */
+  when?: string;
 }
 
 export const WORK_ITEM_DOCS: DocDefinition[] = [
@@ -26,6 +29,18 @@ export const WORK_ITEM_DOCS: DocDefinition[] = [
   { code: 'MANUAL_USUARIO', name: 'Manual de usuario', how: 'Solo si cambia lo que ve el usuario' },
   { code: 'PASE_PRODUCCION', name: 'Solicitud de pase a producción', how: 'Qué se despliega, cuándo y cómo volver atrás' },
   { code: 'ACTA_CONFORMIDAD', name: 'Acta de conformidad', how: 'Firmada por el cliente' },
+  {
+    code: 'SOLICITUD_CAMBIO',
+    name: 'Solicitud de cambio',
+    how: 'Qué cambió, quién lo pidió, quién lo aprobó y su impacto en plazo o costo',
+    when: 'Solo si cambió el alcance, la fecha comprometida o los criterios después de aceptar',
+  },
+  {
+    code: 'MATRIZ_TRAZABILIDAD',
+    name: 'Matriz de trazabilidad',
+    how: 'Cada criterio de aceptación con su caso de prueba y su resultado',
+    when: 'Solo si el requerimiento abarca varios módulos o sistemas',
+  },
 ];
 
 export const TICKET_DOCS: DocDefinition[] = [
@@ -65,7 +80,8 @@ export interface TicketFacts {
 
 export interface MarkRow {
   code: string;
-  status: 'LISTO' | 'NO_APLICA';
+  /** OCURRIO: se activó un documento condicional (queda pendiente hasta marcarlo listo). */
+  status: 'LISTO' | 'NO_APLICA' | 'OCURRIO';
   note: string | null;
   filename: string | null;
   byClient: boolean;
@@ -82,6 +98,8 @@ export interface DocItem {
   detail: string | null;
   filename: string | null;
   canMarkNotApplicable: boolean;
+  /** Cuándo se exige, si es condicional. */
+  when: string | null;
 }
 
 export interface Checklist {
@@ -135,15 +153,16 @@ function evaluateWith(defs: DocDefinition[], byCode: Map<string, MarkRow>, auto:
   const items = defs.map<DocItem>((d) => {
     const a = auto(d.code);
     const r = byCode.get(d.code);
-    const base = { code: d.code, name: d.name, how: d.how, canMarkNotApplicable: !d.autoOnly, filename: null as string | null };
+    const base = { code: d.code, name: d.name, how: d.how, canMarkNotApplicable: !d.autoOnly, filename: null as string | null, when: d.when ?? null };
     if (a) return { ...base, state: 'LISTO', source: 'AUTO', detail: a };
     if (r?.status === 'LISTO' && !d.autoOnly) {
       return { ...base, state: 'LISTO', source: r.byClient ? 'CLIENTE' : 'MANUAL', detail: r.note, filename: r.filename };
     }
     if (r?.status === 'NO_APLICA' && !d.autoOnly) return { ...base, state: 'NO_APLICA', source: 'MANUAL', detail: r.note };
-    return { ...base, state: 'PENDIENTE', source: null, detail: null };
+    if (d.when && r?.status !== 'OCURRIO') return { ...base, state: 'SI_OCURRE', source: null, detail: null };
+    return { ...base, state: 'PENDIENTE', source: null, detail: d.when ? r?.note ?? null : null };
   });
-  const required = items.filter((i) => i.state !== 'NO_APLICA');
+  const required = items.filter((i) => i.state !== 'NO_APLICA' && i.state !== 'SI_OCURRE');
   return {
     items,
     done: required.filter((i) => i.state === 'LISTO').length,
