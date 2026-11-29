@@ -11,7 +11,9 @@ namespace KuboAgent;
 /// <list type="bullet">
 /// <item><c>configure --central &lt;url&gt; --token &lt;kma_…&gt;</c>: escribe <c>%ProgramData%\KUBO\Agent\agent.json</c> (lo llama <c>install-kubo-agent.ps1</c>).</item>
 /// <item><c>once [servicio…]</c>: toma una muestra y la imprime en JSON; no envía nada (diagnóstico).</item>
-/// <item>sin argumentos: corre como el servicio de Windows <c>KuboAgent</c>.</item>
+/// <item>sin argumentos: como servicio de Windows corre el agente; abierto con doble clic, instala (<see cref="Installer"/>).</item>
+/// <item><c>install [--central url]</c> / <c>uninstall</c>: instala o quita el servicio <c>KuboAgent</c>.</item>
+/// <item><c>run</c>: corre el agente en la consola (diagnóstico).</item>
 /// </list>
 /// </summary>
 [SupportedOSPlatform("windows")]
@@ -21,10 +23,23 @@ public static class Program
 
     public static async Task<int> Main(string[] args)
     {
-        if (args.Length == 0) return await RunServiceAsync().ConfigureAwait(false);
+        if (args.Length == 0)
+        {
+            // Abierto con doble clic (no como servicio): se instala.
+            return Microsoft.Extensions.Hosting.WindowsServices.WindowsServiceHelpers.IsWindowsService()
+                ? await RunServiceAsync().ConfigureAwait(false)
+                : Installer.Install([]);
+        }
 
         switch (args[0].ToLowerInvariant())
         {
+            case "install":
+                return Installer.Install(args[1..]);
+            case "uninstall":
+                return Installer.Uninstall();
+            case "run":
+                // Diagnóstico: corre el agente en esta consola, como lo haría el servicio.
+                return await RunServiceAsync().ConfigureAwait(false);
             case "configure":
                 return Configure(args[1..], AgentConfig.DefaultDirectory, restrictAcl: true, Console.Out, Console.Error);
             case "once":
@@ -203,12 +218,16 @@ public static class Program
     {
         w.WriteLine($"kubo-agent {AgentInfo.Version}: agente de servidor de KUBO Monitoreo.");
         w.WriteLine();
+        w.WriteLine("  kubo-agent   (doble clic)  o  kubo-agent install [--central <https://...>]");
+        w.WriteLine("      Instala el servicio KuboAgent: pide permisos de administrador y el token kma_.");
+        w.WriteLine("  kubo-agent uninstall");
+        w.WriteLine("      Detiene y elimina el servicio, la configuración y el token.");
+        w.WriteLine("  kubo-agent run");
+        w.WriteLine("      Corre el agente en esta consola (diagnóstico).");
         w.WriteLine("  kubo-agent configure --central <https://...> --token <kma_...>");
         w.WriteLine("      Guarda la central y el token (protegido con DPAPI) en %ProgramData%\\KUBO\\Agent\\agent.json.");
         w.WriteLine("      Lo ejecuta install-kubo-agent.ps1; requiere administrador.");
         w.WriteLine("  kubo-agent once [servicio ...]");
         w.WriteLine("      Toma una muestra de este equipo y la imprime en JSON. No envía nada.");
-        w.WriteLine("  kubo-agent");
-        w.WriteLine("      Sin argumentos: corre como el servicio de Windows KuboAgent.");
     }
 }

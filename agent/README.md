@@ -41,7 +41,17 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1      # genera agent\publish
 
 `build.ps1` ejecuta `dotnet publish src/KuboAgent -c Release -o publish` e imprime el SHA-256 del ejecutable. No instala nada en la PC donde se compila. `agent/publish/` no se versiona.
 
-## Instalar en un servidor
+## Instalar en un servidor (doble clic)
+
+1. Confirme que existe la autorización escrita del cliente.
+2. En la web: **Monitoreo → Sondas → Agentes**, elija el servidor, emita su token y cópielo (se muestra una sola vez).
+3. Copie `kubo-agent.exe` (de `agent\publish\`) al servidor, en cualquier carpeta.
+4. Ábralo con **doble clic**, acepte el permiso de administrador y pegue el token. El programa copia el ejecutable a `C:\Program Files\KUBO\Agent\`, guarda la configuración con el token protegido con DPAPI, crea (o actualiza) el servicio `KuboAgent` como LocalSystem con reinicio ante fallos y lo inicia. El token no pasa por la línea de órdenes ni queda en ningún archivo a la vista.
+5. Puede borrar el `.exe` que copió. En uno o dos minutos el servidor aparece con datos en **Monitoreo → Servidores**.
+
+Desde una consola de administrador también vale `kubo-agent install` (con `--central <url>` para otra central) y, para quitarlo, `kubo-agent uninstall`.
+
+## Instalar con script (alternativa)
 
 1. Confirme que existe la autorización escrita del cliente.
 2. En la web: **Monitoreo → Sondas → Agentes**, elija el servidor y genere su token. Se descarga `install-kubo-agent.ps1`, que ya lleva la URL de la central y el token (se muestra una sola vez).
