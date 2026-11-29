@@ -29,6 +29,7 @@ import { ClientsModule } from './modules/clients/clients.module';
 import { TicketsModule } from './modules/tickets/tickets.module';
 import { WorkItemsModule } from './modules/work-items/work-items.module';
 import { MinimumDocsModule } from './modules/minimum-docs/minimum-docs.module';
+import { IsoModule } from './modules/iso/iso.module';
 import { WorkItemConformityModule } from './modules/work-item-conformity/work-item-conformity.module';
 import { RequirementDetailModule } from './modules/requirement-detail/requirement-detail.module';
 import { PortalModule } from './modules/portal/portal.module';
@@ -78,6 +79,7 @@ import { IntegrationApiModule } from './modules/integration-api/integration-api.
     TicketsModule,
     WorkItemsModule,
     MinimumDocsModule,
+    IsoModule,
     WorkItemConformityModule,
     RequirementDetailModule,
     PortalModule,

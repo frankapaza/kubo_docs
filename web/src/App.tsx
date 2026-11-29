@@ -6,6 +6,8 @@ import ClientDetailPage from './pages/ClientDetailPage';
 import ProjectsPage from './pages/ProjectsPage';
 import ProjectMembersPage from './pages/ProjectMembersPage';
 import ExpedientePage from './pages/projects/ExpedientePage';
+import QualityPage from './pages/quality/QualityPage';
+import ProcedurePage from './pages/quality/ProcedurePage';
 import DeliverableEditorPage from './pages/projects/DeliverableEditorPage';
 import DeliverableTemplatesPage from './pages/projects/DeliverableTemplatesPage';
 import MeetingsListPage from './pages/MeetingsListPage';
@@ -147,6 +149,8 @@ export default function App() {
           <Route path="/projects" element={<ProjectsPage />} />
           <Route path="/projects/:projectId/members" element={<ProjectMembersPage />} />
           <Route path="/projects/:projectId/expediente" element={<ExpedientePage />} />
+          <Route path="/calidad" element={<QualityPage />} />
+          <Route path="/calidad/procedimientos/:id" element={<ProcedurePage />} />
           <Route path="/projects/:projectId/expediente/:deliverableId/editor" element={<DeliverableEditorPage />} />
           <Route path="/admin/plantillas-entregables" element={<DeliverableTemplatesPage />} />
           <Route path="/projects/:projectId/meetings" element={<MeetingsListPage />} />

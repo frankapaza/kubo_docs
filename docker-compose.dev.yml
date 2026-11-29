@@ -84,6 +84,7 @@ services:
       - ./backend/sql/migrations/045_participantes_telefono.sql:/docker-entrypoint-initdb.d/044i_mig_045.sql:ro
       - ./backend/sql/migrations/046_acta_expediente.sql:/docker-entrypoint-initdb.d/044j_mig_046.sql:ro
       - ./backend/sql/migrations/047_documentos_minimos.sql:/docker-entrypoint-initdb.d/044k_mig_047.sql:ro
+      - ./backend/sql/migrations/048_calidad_iso.sql:/docker-entrypoint-initdb.d/044l_mig_048.sql:ro
       - ./backend/sql/migrations/049_ejemplo_ce_ticket.sql:/docker-entrypoint-initdb.d/044m_mig_049.sql:ro
       # Seeds — van detrás de todas las migraciones, así que el seed se
       # renumera cada vez que entra una migración nueva.

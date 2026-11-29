@@ -45,6 +45,7 @@ CREATE TABLE IF NOT EXISTS iso_procedure_versions (
   approved_at     DATETIME(3)     NULL,
   created_at      DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   KEY ix_iso_procedure_versions_procedure (procedure_id, id),
+  UNIQUE KEY uq_iso_procedure_versions_number (procedure_id, version_major, version_minor),
   CONSTRAINT fk_iso_procedure_versions_procedure FOREIGN KEY (procedure_id)
     REFERENCES iso_procedures (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

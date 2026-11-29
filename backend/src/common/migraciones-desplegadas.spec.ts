@@ -72,6 +72,7 @@ describe('las migraciones de disponibilidad están en las tres listas de desplie
     '045_participantes_telefono',
     '046_acta_expediente',
     '047_documentos_minimos',
+    '048_calidad_iso',
     '049_ejemplo_ce_ticket',
   ];
   it.each(LISTAS_DE_DESPLIEGUE)('%s las nombra', (lista) => {
@@ -221,6 +222,10 @@ describe('el bucle de migraciones de deploy.yml', () => {
 
   it('incluye la 047', () => {
     expect(palabras()).toContain('047_documentos_minimos');
+  });
+
+  it('incluye la 048', () => {
+    expect(palabras()).toContain('048_calidad_iso');
   });
 
   it('incluye la 049', () => {
