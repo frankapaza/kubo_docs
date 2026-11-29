@@ -29,6 +29,7 @@ import DevReportBuilderPage from './pages/DevReportBuilderPage';
 import BrowserRecorderPage from './pages/BrowserRecorderPage';
 import TicketsListPage from './pages/TicketsListPage';
 import TicketDetailPage from './pages/TicketDetailPage';
+import WorkItemDetailPage from './pages/work-items/WorkItemDetailPage';
 import WorkItemsBoardPage from './pages/WorkItemsBoardPage';
 import MonthlyReportPage from './pages/MonthlyReportPage';
 import SignaturePage from './pages/SignaturePage';
@@ -174,6 +175,7 @@ export default function App() {
           <Route path="/monitoreo/instalaciones" element={<MonitoringInstallationsPage />} />
           <Route path="/dev/claves" element={<DevKeysPage />} />
           <Route path="/work-items" element={<WorkItemsBoardPage />} />
+          <Route path="/work-items/:workItemId" element={<WorkItemDetailPage />} />
           <Route path="/users" element={<UsersPage />} />
           <Route path="/admin/client-users" element={<ClientUsersPage />} />
           <Route path="/admin/ai-providers" element={<AIProvidersPage />} />
