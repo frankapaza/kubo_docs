@@ -166,7 +166,7 @@ function AgentTokenDialog({ issued, onClose }: { issued: Issued | null; onClose:
       <div style={{ background: '#fff', borderRadius: 10, padding: 22, width: 600, maxWidth: '92vw', maxHeight: '92vh', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 14 }}>
         <h2 id="agent-token-title" style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>Agente de {issued.server.name}</h2>
         <div role="alert" style={{ ...warn, fontWeight: 600 }}>
-          No se volverá a mostrar. Descarga el instalador o copia el token ahora; si se pierde, hay que emitir otro.
+          No se volverá a mostrar. Copia el token ahora; si se pierde, hay que emitir otro.
         </div>
         <input
           readOnly
@@ -175,7 +175,17 @@ function AgentTokenDialog({ issued, onClose }: { issued: Issued | null; onClose:
           onFocus={(e) => e.currentTarget.select()}
           style={{ ...code, fontSize: 13, padding: '9px 10px', border: '1px solid #dfe3e4', borderRadius: 6, width: '100%', boxSizing: 'border-box' }}
         />
-        <div style={warn}>
+        <ol style={{ margin: 0, paddingLeft: 18, fontSize: 13, lineHeight: 1.7 }}>
+          <li>Copia <span style={code}>kubo-agent.exe</span> al servidor (cualquier carpeta, por ejemplo el Escritorio).</li>
+          <li>Ábrelo con <strong>doble clic</strong> y acepta el permiso de administrador.</li>
+          <li>Pega el token cuando lo pida. El agente se instala como servicio y empieza a enviar datos.</li>
+        </ol>
+        <p style={{ margin: 0, fontSize: 12, color: '#5b6770' }}>
+          El token queda guardado cifrado en el servidor; no se escribe en ningún archivo a la vista. Después puedes borrar el .exe que copiaste.
+        </p>
+        <details style={{ fontSize: 12 }}>
+          <summary style={{ cursor: 'pointer', color: '#5b6770' }}>Alternativa: instalar con script de PowerShell</summary>
+        <div style={{ ...warn, marginTop: 8 }}>
           <div><strong>El script lleva el token en texto plano:</strong> bórralo del servidor y de «Descargas» después de instalar.</div>
           <div style={{ marginTop: 6 }}>
             Si Windows bloquea el .ps1 descargado, ejecútalo como administrador con{' '}
@@ -183,10 +193,11 @@ function AgentTokenDialog({ issued, onClose }: { issued: Issued | null; onClose:
             <span style={code}>powershell -ExecutionPolicy Bypass -File .\install-kubo-agent.ps1</span>.
             {' '}Deja <span style={code}>kubo-agent.exe</span> en la misma carpeta que el script.
           </div>
+          <button type="button" onClick={download} style={{ ...btn, fontSize: 12, padding: '6px 10px', marginTop: 8 }}>{downloaded ? 'Descargado: bajar otra vez' : 'Descargar install-kubo-agent.ps1'}</button>
         </div>
+        </details>
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
-          <button type="button" onClick={download} style={btnPrimary}>{downloaded ? 'Descargado: bajar otra vez' : 'Descargar install-kubo-agent.ps1'}</button>
-          <button type="button" onClick={copy} style={{ ...btn, fontSize: 13, padding: '9px 14px' }}>{copied ? 'Copiado' : 'Copiar token'}</button>
+          <button type="button" onClick={copy} style={btnPrimary}>{copied ? 'Copiado' : 'Copiar token'}</button>
           <button type="button" onClick={onClose} style={{ ...btn, fontSize: 13, padding: '9px 14px' }}>Cerrar</button>
         </div>
       </div>
