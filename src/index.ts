@@ -328,13 +328,13 @@ function main(): void {
           .array(z.object({ key: z.string().min(1).describe('La key de la sección (ver_entregable)'), body: z.string().max(100_000).describe('Contenido de la sección en Markdown') }))
           .min(1)
           .max(60),
-        baseVersion: z.string().regex(/^\d+\.\d+$/).optional().describe('La baseVersion que mostró ver_entregable; evita pisar cambios de otra persona'),
+        baseVersion: z.string().regex(/^\d+\.\d+$/).describe('La baseVersion que mostró ver_entregable (obligatoria): evita pisar cambios de otra persona'),
         nota: z.string().max(500).optional().describe('Qué se redactó, para el historial'),
       },
     },
     ({ entregable, secciones, baseVersion, nota }) =>
       withApi(async (a) => {
-        const d = await a.guardarEntregable(entregable, { secciones, baseVersion: baseVersion ?? null, nota });
+        const d = await a.guardarEntregable(entregable, { secciones, baseVersion, nota });
         return `Borrador guardado: ${d.nomenclatura} (${d.estadoTexto}). ${secciones.length} sección(es) actualizada(s). Pide a una persona que lo revise y lo envíe a revisión en DevDocs.`;
       }),
   );
@@ -344,7 +344,7 @@ function main(): void {
     {
       title: 'Adjuntar imagen a un entregable',
       description:
-        'Adjunta una imagen local (captura de pruebas, diagrama; PNG, JPG o WebP, hasta 5 MB) a una sección de un entregable en borrador, con su leyenda. Sirve para la evidencia de pruebas.',
+        'Adjunta una imagen local (captura de pruebas, diagrama; PNG o JPG, hasta 5 MB) a una sección de un entregable en borrador, con su leyenda. Sirve para la evidencia de pruebas.',
       inputSchema: {
         entregable: entregableId,
         seccion: z.string().min(1).describe('La key de la sección (ver_entregable)'),
@@ -355,7 +355,7 @@ function main(): void {
     ({ entregable, seccion, ruta, leyenda }) =>
       withApi(async (a) => {
         const img = readImage(ruta);
-        const r = await a.imagenEntregable(entregable, { seccion, leyenda, base64: img.base64 });
+        const r = await a.imagenEntregable(entregable, { seccion, leyenda, ...img });
         return `Imagen adjuntada (#${r.id}) en la sección ${seccion} del entregable #${entregable}.`;
       }),
   );

@@ -50,7 +50,7 @@ carpeta: la clave no entra al repo.
 | `ver_expediente` | Entregables de la metodología del proyecto vinculado al repo, por fase; ✎ = se puede redactar |
 | `ver_entregable` | Secciones de un entregable (con su key), guía de la plantilla, baseVersion e imágenes |
 | `redactar_entregable` | Guarda un **borrador** con las secciones indicadas (las demás no cambian); revisar, aprobar y firmar siguen en DevDocs |
-| `adjuntar_imagen_entregable` | Adjunta una imagen local (PNG/JPG/WebP, hasta 5 MB) a una sección: evidencia de pruebas, diagramas |
+| `adjuntar_imagen_entregable` | Adjunta una imagen local (PNG o JPG, hasta 5 MB) a una sección: evidencia de pruebas, diagramas |
 
 **Expediente.** Las cuatro herramientas de expediente necesitan que un administrador vincule el repo a un proyecto en DevDocs (Clientes → Sistemas → Repositorios → «Expediente: …»). Claude redacta solo entregables pendientes o en borrador, a nombre del dueño de la clave y con «(vía Claude)» en el historial; nunca envía a revisión, aprueba ni firma.
 

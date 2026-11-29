@@ -150,12 +150,17 @@ export class DevDocsApi {
   }
 
   /** Guarda un borrador: solo las secciones enviadas cambian. */
-  guardarEntregable(id: number, body: { secciones: Array<{ key: string; body: string }>; baseVersion?: string | null; nota?: string }): Promise<EntregableView> {
+  guardarEntregable(id: number, body: { secciones: Array<{ key: string; body: string }>; baseVersion: string; nota?: string }): Promise<EntregableView> {
     return this.call('PUT', `/expediente/${encodeURIComponent(String(id))}`, body);
   }
 
-  imagenEntregable(id: number, body: { seccion: string; leyenda?: string; base64: string; ubicacion?: string }): Promise<{ id: number }> {
-    return this.call('POST', `/expediente/${encodeURIComponent(String(id))}/imagenes`, body);
+  /** Multipart (campo «file»): el servidor la valida después de comprobar la clave. */
+  imagenEntregable(id: number, img: { seccion: string; leyenda?: string; bytes: Buffer; mime: string; nombre: string }): Promise<{ id: number }> {
+    const form = new FormData();
+    form.append('seccion', img.seccion);
+    if (img.leyenda) form.append('leyenda', img.leyenda);
+    form.append('file', new Blob([new Uint8Array(img.bytes)], { type: img.mime }), img.nombre);
+    return this.call('POST', `/expediente/${encodeURIComponent(String(id))}/imagenes`, form);
   }
 
   vincular(codigo: string, v: { kind: LinkKind; ref: string; title?: string; url?: string }): Promise<{ ok: true }> {
@@ -170,9 +175,9 @@ export class DevDocsApi {
         headers: {
           'X-Kubo-Dev-Key': this.key,
           Accept: 'application/json',
-          ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+          ...(body !== undefined && !(body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}),
         },
-        body: body !== undefined ? JSON.stringify(body) : undefined,
+        body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
     } catch (e) {
