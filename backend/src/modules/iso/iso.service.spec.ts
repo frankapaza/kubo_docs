@@ -140,8 +140,83 @@ describe('IsoService · no conformidades y auditorías', () => {
     const list = await t.svc.listAudits();
     expect(list[0]).toMatchObject({ findings: 1, openFindings: 1 });
     expect((await t.svc.listNonconformities({ auditId: a.id }))[0].origin).toBe('AUDITORIA');
+    await t.svc.updateAudit(a.id, { status: 'EJECUTADA' });
     await expect(t.svc.updateAudit(a.id, { status: 'CERRADA' })).rejects.toMatchObject({ status: 400 });
     await t.svc.updateAudit(a.id, { status: 'CERRADA', summary: 'Una observación; sin no conformidades mayores.' });
     await expect(t.svc.createAudit({ plannedDate: '10/12/2026', scope: 'x', auditor: 'y' }, 9)).rejects.toMatchObject({ status: 400 });
+  });
+});
+
+describe('IsoService · revisión independiente', () => {
+  it('auditoría: sigue PLANIFICADA → EJECUTADA → CERRADA, no se cierra sin resumen y cerrada no cambia', async () => {
+    const t = make();
+    const a = await t.svc.createAudit({ plannedDate: '2026-12-10', scope: 'PM', auditor: 'Interno' }, 9);
+    await expect(t.svc.updateAudit(a.id, { status: 'CERRADA', summary: 'x' })).rejects.toMatchObject({ status: 409 });
+    await t.svc.updateAudit(a.id, { status: 'EJECUTADA', summary: 'Resumen' });
+    // Vaciar el resumen al cerrar no cuela: se valida el valor que se va a guardar.
+    await expect(t.svc.updateAudit(a.id, { status: 'CERRADA', summary: '' })).rejects.toMatchObject({ status: 400 });
+    await t.svc.updateAudit(a.id, { status: 'CERRADA' });
+    await expect(t.svc.updateAudit(a.id, { summary: 'otro' })).rejects.toMatchObject({ status: 409 });
+    await expect(t.svc.updateAudit(a.id, { status: 'PLANIFICADA' })).rejects.toMatchObject({ status: 409 });
+    expect(t.audits.rows[0].summary).toBe('Resumen');
+  });
+
+  it('no conformidad: quien no dirige no toca la eficacia ni el responsable; causa y acción se fijan antes de verificar', async () => {
+    const t = make();
+    const { id } = await t.svc.createNonconformity({ description: 'x' }, 10);
+    await expect(t.svc.updateNonconformity(id, { dueDate: '2026-12-01' }, false)).rejects.toMatchObject({ status: 403 });
+    await t.svc.updateNonconformity(id, { rootCause: 'c', action: 'a' }, false);
+    await t.svc.transitionNonconformity(id, 'EN_TRATAMIENTO');
+    await t.svc.transitionNonconformity(id, 'VERIFICACION');
+    await expect(t.svc.updateNonconformity(id, { rootCause: '' }, true)).rejects.toMatchObject({ status: 409 });
+    await expect(t.svc.updateNonconformity(id, { effectivenessNote: 'ok' }, false)).rejects.toMatchObject({ status: 403 });
+    await t.svc.updateNonconformity(id, { effectivenessNote: 'ok' }, true);
+  });
+
+  it('fechas y personas inválidas son 400/404, no 500; hallazgos solo en auditorías abiertas', async () => {
+    const t = make();
+    await expect(t.svc.createAudit({ plannedDate: '2026-13-45', scope: 'x', auditor: 'y' }, 9)).rejects.toMatchObject({ status: 400 });
+    await expect(t.svc.createNonconformity({ description: 'x', dueDate: '2026-02-30' }, 9)).rejects.toMatchObject({ status: 400 });
+    await expect(t.svc.createNonconformity({ description: 'x', responsibleUserId: 'abc' }, 9)).rejects.toMatchObject({ status: 400 });
+    await expect(t.svc.createNonconformity({ description: 'x', responsibleUserId: 77 }, 9)).rejects.toMatchObject({ status: 404 });
+    const a = await t.svc.createAudit({ plannedDate: '2026-12-10', scope: 'x', auditor: 'y' }, 9);
+    await expect(t.svc.createNonconformity({ description: 'x', auditId: a.id }, 10, false)).rejects.toMatchObject({ status: 403 });
+    await t.svc.updateAudit(a.id, { status: 'EJECUTADA', summary: 's' });
+    await t.svc.updateAudit(a.id, { status: 'CERRADA' });
+    await expect(t.svc.createNonconformity({ description: 'x', auditId: a.id }, 9, true)).rejects.toMatchObject({ status: 409 });
+  });
+
+  it('el código se reintenta si otra persona tomó el mismo al mismo tiempo', async () => {
+    const t = make();
+    const real = t.ncs.save.getMockImplementation()!;
+    t.ncs.save.mockImplementationOnce(async () => {
+      t.ncs.rows.push({ id: 50, code: 'NC-0001', status: 'ABIERTA' });
+      throw Object.assign(new Error('dup'), { code: 'ER_DUP_ENTRY' });
+    });
+    t.ncs.save.mockImplementation(real);
+    const n = await t.svc.createNonconformity({ description: 'x' }, 9);
+    expect(n.code).toBe('NC-0002');
+  });
+
+  it('un procedimiento obsoleto no se vuelve a aprobar; el borrador no se muestra a quien no dirige', async () => {
+    const t = make();
+    const { id } = await t.svc.createProcedure({ title: 'P' }, 9);
+    await t.svc.approve(id, 9);
+    await t.svc.saveDraft(id, { contentMd: 'nuevo' }, 9);
+    expect((await t.svc.getProcedure(id, 10, false)).draft).toBeNull();
+    expect((await t.svc.getProcedure(id, 9, true)).draft).not.toBeNull();
+    await t.svc.markObsolete(id);
+    await expect(t.svc.approve(id, 9)).rejects.toMatchObject({ status: 409 });
+  });
+
+  it('«leído por» cuenta solo al personal activo', async () => {
+    const t = make();
+    t.users.rows.push({ id: 11, fullName: 'Ex', isActive: 0, role: 'DEVELOPER' });
+    const { id } = await t.svc.createProcedure({ title: 'P' }, 9);
+    await t.svc.approve(id, 9);
+    await t.svc.markRead(id, 11);
+    await t.svc.markRead(id, 10);
+    const [row] = await t.svc.listProcedures(10);
+    expect(row).toMatchObject({ reads: 1, staff: 2 });
   });
 });
