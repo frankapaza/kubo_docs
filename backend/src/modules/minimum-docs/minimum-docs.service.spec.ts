@@ -126,3 +126,29 @@ describe('MinimumDocsService · revisión', () => {
     await expect(t.svc.clientConfirm(9, 3, 44, null)).rejects.toMatchObject({ status: 404 });
   });
 });
+
+describe('MinimumDocsService · conformidad en el portal', () => {
+  it('el portal sabe que ya confirmó (el botón no reaparece al recargar); otro cliente no lo ve', async () => {
+    const t = make();
+    await expect(t.svc.clientConformity(7, 3)).resolves.toMatchObject({ confirmed: false, confirmedAt: null });
+    await t.svc.clientConfirm(7, 3, 44, null);
+    const r = await t.svc.clientConformity(7, 3);
+    expect(r.confirmed).toBe(true);
+    await expect(t.svc.clientConformity(7, 4)).rejects.toMatchObject({ status: 404 });
+  });
+
+  it('una marca del equipo no cuenta como confirmación del cliente', async () => {
+    const t = make();
+    await t.svc.mark('TICKET', 7, 'CONFORMIDAD_CLIENTE', { status: 'LISTO', note: 'llamada telefónica' }, 5);
+    await expect(t.svc.clientConformity(7, 3)).resolves.toMatchObject({ confirmed: false });
+  });
+
+  it('los documentos condicionales se activan con «ocurrió» y motivo; los demás no', async () => {
+    const t = make();
+    await expect(t.svc.mark('WORK_ITEM', 1, 'SOLICITUD_CAMBIO', { status: 'OCURRIO' }, 5)).rejects.toMatchObject({ status: 400 });
+    await expect(t.svc.mark('WORK_ITEM', 1, 'EVIDENCIA_PRUEBAS', { status: 'OCURRIO', note: 'x' }, 5)).rejects.toMatchObject({ status: 400 });
+    const c = await t.svc.mark('WORK_ITEM', 1, 'SOLICITUD_CAMBIO', { status: 'OCURRIO', note: 'Se movió la fecha' }, 5);
+    expect(c.items.find((i) => i.code === 'SOLICITUD_CAMBIO')).toMatchObject({ state: 'PENDIENTE', detail: 'Se movió la fecha' });
+    expect(c.missing).toContain('Solicitud de cambio');
+  });
+});

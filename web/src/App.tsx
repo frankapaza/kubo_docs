@@ -29,6 +29,7 @@ import DevReportBuilderPage from './pages/DevReportBuilderPage';
 import BrowserRecorderPage from './pages/BrowserRecorderPage';
 import TicketsListPage from './pages/TicketsListPage';
 import TicketDetailPage from './pages/TicketDetailPage';
+import DeliverableSignPage from './pages/DeliverableSignPage';
 import WorkItemDetailPage from './pages/work-items/WorkItemDetailPage';
 import WorkItemsBoardPage from './pages/WorkItemsBoardPage';
 import MonthlyReportPage from './pages/MonthlyReportPage';
@@ -205,6 +206,7 @@ export default function App() {
       </Route>
       <Route path="/sign/:token" element={<SignaturePage />} />
       <Route path="/firmar-acta/:token" element={<ActaSignConfirmPage />} />
+      <Route path="/firmar-entregable/:token" element={<DeliverableSignPage />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

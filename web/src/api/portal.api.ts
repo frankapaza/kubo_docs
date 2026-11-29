@@ -182,6 +182,8 @@ export const portalApi = {
     portalApiClient.get<PortalTicketDetail>(`/portal/tickets/${id}`).then((r) => r.data),
 
   /** El cliente confirma que el ticket resuelto quedó bien (conformidad). */
+  conformityStatus: (id: number) =>
+    portalApiClient.get<{ confirmed: boolean; confirmedAt: string | null }>(`/portal/tickets/${id}/conformidad`).then((r) => r.data),
   confirmResolution: (id: number, note?: string) =>
     portalApiClient.post<{ ok: true }>(`/portal/tickets/${id}/conformidad`, { note: note || undefined }).then((r) => r.data),
 

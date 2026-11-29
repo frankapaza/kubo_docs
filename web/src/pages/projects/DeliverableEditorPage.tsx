@@ -23,6 +23,7 @@ import { parseSchedule } from '../../lib/doc-tables';
 import { useAuthedImage } from '../../lib/useAuthedImage';
 import { ParticipantsTools, RolesTools, ScheduleTools, sectionKind } from './SectionHelpers';
 import { ManualStepsTools, TestCasesTools } from './FieldHelpers';
+import DeliverableSignaturesCard from './DeliverableSignaturesCard';
 import ImageAnnotator from '../../components/ImageAnnotator';
 import { ocrImage, useDictation } from '../../lib/field-tools';
 import { askConfirm } from '../../ui/ConfirmDialog';
@@ -295,6 +296,17 @@ export default function DeliverableEditorPage() {
           pasa a ser la versión vigente del entregable y el .zip llevará su PDF en lugar del archivo.
         </div>
       )}
+
+      <DeliverableSignaturesCard
+        projectId={projectId}
+        deliverableId={deliverableId}
+        type={d.type}
+        lead={lead}
+        onSigned={() => {
+          void refetch();
+          void qc.invalidateQueries({ queryKey: ['expediente', projectId] });
+        }}
+      />
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[210px_minmax(0,1fr)_320px] items-start">
         {/* Índice: a la izquierda en pantallas anchas; a la derecha, sobre la IA, en iPad horizontal */}

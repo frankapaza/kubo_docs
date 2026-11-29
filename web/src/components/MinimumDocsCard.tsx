@@ -13,6 +13,7 @@ const MARK: Record<MinimumDocItem['state'], { mark: string; bg: string; fg: stri
   LISTO: { mark: '✓', bg: '#e6f4ea', fg: '#1e7a3c', label: 'Listo' },
   PENDIENTE: { mark: '!', bg: '#fff4e0', fg: '#8a4b00', label: 'Falta' },
   NO_APLICA: { mark: '–', bg: '#eef0f1', fg: '#6d7577', label: 'No aplica' },
+  SI_OCURRE: { mark: '?', bg: '#f4f6f8', fg: '#6d7577', label: 'Solo si ocurre' },
 };
 
 /**
@@ -24,7 +25,7 @@ export default function MinimumDocsCard({ subject, id, onChanged }: { subject: M
   const qc = useQueryClient();
   const key = ['minimum-docs', subject, id];
   const { data, isLoading, error } = useQuery({ queryKey: key, queryFn: () => minimumDocsApi.get(subject, id) });
-  const [open, setOpen] = useState<{ code: string; mode: 'LISTO' | 'NO_APLICA' } | null>(null);
+  const [open, setOpen] = useState<{ code: string; mode: 'LISTO' | 'NO_APLICA' | 'OCURRIO' } | null>(null);
   const [note, setNote] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -72,7 +73,7 @@ export default function MinimumDocsCard({ subject, id, onChanged }: { subject: M
           const m = MARK[it.state];
           const editing = open?.code === it.code;
           return (
-            <li key={it.code} className="rounded-lg border border-slate-200 bg-white px-3 py-2">
+            <li key={it.code} className={`rounded-lg border px-3 py-2 ${it.state === 'SI_OCURRE' ? 'border-dashed border-slate-200 bg-slate-50' : 'border-slate-200 bg-white'}`}>
               <div className="flex items-start gap-2">
                 <span
                   className="mt-0.5 w-5 h-5 shrink-0 rounded-full text-[11px] font-bold grid place-items-center"
@@ -83,8 +84,9 @@ export default function MinimumDocsCard({ subject, id, onChanged }: { subject: M
                   {m.mark}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <div className="text-sm font-medium text-slate-900">{it.name}</div>
-                  <div className="text-xs text-slate-500">{it.state === 'PENDIENTE' ? it.how : it.detail ?? it.how}</div>
+                  <div className={`text-sm font-medium ${it.state === 'SI_OCURRE' ? 'text-slate-500' : 'text-slate-900'}`}>{it.name}</div>
+                  <div className="text-xs text-slate-500">{it.state === 'SI_OCURRE' ? it.when : it.state === 'PENDIENTE' ? it.how : it.detail ?? it.how}</div>
+                  {it.when && it.state === 'PENDIENTE' && it.detail && <div className="text-[11px] text-amber-800">Ocurrió: {it.detail}</div>}
                   {it.source === 'CLIENTE' && <div className="text-[11px] text-emerald-700">Confirmado por el cliente en el portal</div>}
                   {it.filename && (
                     <button
@@ -107,6 +109,16 @@ export default function MinimumDocsCard({ subject, id, onChanged }: { subject: M
                       </button>
                     </>
                   )}
+                  {it.state === 'SI_OCURRE' && !editing && (
+                    <button type="button" className="text-xs text-kubo-primary hover:underline" onClick={() => setOpen({ code: it.code, mode: 'OCURRIO' })}>
+                      Ocurrió…
+                    </button>
+                  )}
+                  {it.when && it.state === 'PENDIENTE' && !editing && (
+                    <button type="button" className="text-xs text-slate-500 hover:underline" disabled={reset.isPending} onClick={() => reset.mutate(it.code)}>
+                      No ocurrió
+                    </button>
+                  )}
                   {(it.source === 'MANUAL' || it.source === 'CLIENTE') && (
                     <button type="button" className="text-xs text-slate-500 hover:underline" disabled={reset.isPending} onClick={() => reset.mutate(it.code)}>
                       Deshacer
@@ -120,7 +132,13 @@ export default function MinimumDocsCard({ subject, id, onChanged }: { subject: M
                     rows={2}
                     maxLength={1000}
                     className="border border-slate-300 rounded-md px-2 py-1.5 text-sm"
-                    placeholder={open!.mode === 'NO_APLICA' ? 'Por qué no aplica (obligatorio)' : 'Dónde está o qué se verificó (opcional si adjuntas el archivo)'}
+                    placeholder={
+                      open!.mode === 'NO_APLICA'
+                        ? 'Por qué no aplica (obligatorio)'
+                        : open!.mode === 'OCURRIO'
+                          ? 'Qué ocurrió (obligatorio): por ejemplo, el cliente movió la fecha al 15/01'
+                          : 'Dónde está o qué se verificó (opcional si adjuntas el archivo)'
+                    }
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
                   />
@@ -143,7 +161,7 @@ export default function MinimumDocsCard({ subject, id, onChanged }: { subject: M
                       className="text-xs px-3 py-1.5 rounded-md bg-[#053777] text-white disabled:opacity-60"
                       onClick={() => mark.mutate()}
                     >
-                      {open!.mode === 'NO_APLICA' ? 'Marcar «no aplica»' : 'Guardar'}
+                      {open!.mode === 'NO_APLICA' ? 'Marcar «no aplica»' : open!.mode === 'OCURRIO' ? 'Ahora se exige' : 'Guardar'}
                     </button>
                   </div>
                 </div>

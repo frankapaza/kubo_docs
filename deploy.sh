@@ -56,6 +56,8 @@ set -e
 # proyecto CE-TICKET con el ejemplo; aplicarla igual, a mano.
 # Migracion 050 (050_repo_proyecto): repo vinculado a un proyecto para el
 # expediente por el MCP; aplicarla igual, a mano.
+# Migracion 051 (051_firmas_entregables): firmas de capacitacion y prototipos;
+# aplicarla igual, a mano.
 cd /home/kubo/kubo
 git pull
 docker compose build backend monitor-worker web
