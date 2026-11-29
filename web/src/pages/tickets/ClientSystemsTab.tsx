@@ -253,7 +253,7 @@ export default function ClientSystemsTab({ clientId }: { clientId: number }) {
             )}
           </div>
           {/* Repos de GitHub de esta asignación (conector de Claude). */}
-          <ClientSystemReposSection clientSystemId={s.id} systemName={s.name} />
+          <ClientSystemReposSection clientSystemId={s.id} systemName={s.name} clientId={clientId} />
           </div>
         ))}
     </div>

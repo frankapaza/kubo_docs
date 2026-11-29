@@ -74,6 +74,7 @@ describe('las migraciones de disponibilidad están en las tres listas de desplie
     '047_documentos_minimos',
     '048_calidad_iso',
     '049_ejemplo_ce_ticket',
+    '050_repo_proyecto',
   ];
   it.each(LISTAS_DE_DESPLIEGUE)('%s las nombra', (lista) => {
     const texto = readFileSync(lista, 'utf8');
@@ -230,5 +231,9 @@ describe('el bucle de migraciones de deploy.yml', () => {
 
   it('incluye la 049', () => {
     expect(palabras()).toContain('049_ejemplo_ce_ticket');
+  });
+
+  it('incluye la 050', () => {
+    expect(palabras()).toContain('050_repo_proyecto');
   });
 });

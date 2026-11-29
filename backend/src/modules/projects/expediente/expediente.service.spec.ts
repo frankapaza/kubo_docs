@@ -375,6 +375,14 @@ describe('ExpedienteService · documento en línea', () => {
     await expect(t.svc.saveDocument(t.project, id, SECTIONS, '0.1', null, 9)).resolves.toMatchObject({ version: '0.2' });
   });
 
+  it('con estados de partida permitidos, rechaza si el entregable ya no está en uno de ellos (lo leído en la misma escritura)', async () => {
+    const t = await started();
+    const id = t.byType('DOC-ANA').id;
+    await t.svc.saveDocument(t.project, id, SECTIONS, null, null, 9);
+    await t.svc.submit(t.project, id, null, 9);
+    await expect(t.svc.saveDocument(t.project, id, SECTIONS, '0.1', null, 9, ['PENDIENTE', 'BORRADOR'])).rejects.toMatchObject({ status: 409 });
+  });
+
   it('rechaza un documento inválido y uno «no aplica»', async () => {
     const t = await started();
     await expect(t.svc.saveDocument(t.project, t.byType('DOC-ANA').id, [], null, null, 9)).rejects.toMatchObject({ status: 400 });

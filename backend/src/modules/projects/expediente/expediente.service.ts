@@ -466,11 +466,13 @@ export class ExpedienteService {
     baseVersion: string | null,
     note: string | null,
     actorUserId: number,
+    /** Si se indica, solo se guarda si el entregable está en uno de estos estados (el conector de Claude: solo borradores). */
+    allowedFrom?: readonly DeliverableStatus[],
   ): Promise<DeliverableView> {
     const content = validateSections(sections);
     const m = /^(\d+)\.(\d+)$/.exec(baseVersion ?? '');
     const expected = m ? { major: Number(m[1]), minor: Number(m[2]) } : { major: 0, minor: 0 };
-    const view = await this.act(project, deliverableId, 'UPLOAD', actorUserId, { note, content, expected });
+    const view = await this.act(project, deliverableId, 'UPLOAD', actorUserId, { note, content, expected, allowedFrom });
     // Las imágenes de una sección que ya no está no aparecerían en ningún lado: se borran.
     await this.attachments.delete({ deliverableId: view.id, sectionKey: Not(In(content.map((s) => s.key))) });
     return view;
@@ -595,10 +597,23 @@ export class ExpedienteService {
     deliverableId: number,
     action: DeliverableAction,
     actorUserId: number,
-    input: { file?: UploadInput | null; note: string | null; content?: DocSection[] | null; expected?: Version | null },
+    input: {
+      file?: UploadInput | null;
+      note: string | null;
+      content?: DocSection[] | null;
+      expected?: Version | null;
+      allowedFrom?: readonly DeliverableStatus[];
+    },
   ): Promise<DeliverableView> {
     const row = await this.findOrFail(project, deliverableId);
     assertTransition(row.status, action);
+    // Sobre la misma fila que la escritura condicional de abajo: si alguien lo envió o firmó antes, no se pisa.
+    if (input.allowedFrom && !input.allowedFrom.includes(row.status)) {
+      throw new ConflictException({
+        code: 'INVALID_STATE',
+        message: 'El entregable cambió de estado (enviado a revisión, aprobado o firmado): ya no se puede guardar como borrador desde aquí.',
+      });
+    }
     /** El estado de partida, leído antes de escribir nada. */
     const fromStatus = row.status;
     const current: Version = { major: row.versionMajor, minor: row.versionMinor };

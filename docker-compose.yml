@@ -118,6 +118,8 @@ services:
       - ./backend/sql/migrations/048_calidad_iso.sql:/docker-entrypoint-initdb.d/048_calidad_iso.sql:ro
       # La 049: ejemplo real, llena una vez el expediente del proyecto CE-TICKET.
       - ./backend/sql/migrations/049_ejemplo_ce_ticket.sql:/docker-entrypoint-initdb.d/049_ejemplo_ce_ticket.sql:ro
+      # La 050: repo vinculado a un proyecto (expediente por el MCP).
+      - ./backend/sql/migrations/050_repo_proyecto.sql:/docker-entrypoint-initdb.d/050_repo_proyecto.sql:ro
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p$$MYSQL_ROOT_PASSWORD"]
       interval: 10s

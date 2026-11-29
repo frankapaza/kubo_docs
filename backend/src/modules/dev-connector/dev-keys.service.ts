@@ -14,6 +14,10 @@ export interface DevPrincipal {
   clientId: number;
   clientName: string;
   systemName: string;
+  /** Proyecto vinculado al repo (expediente por el MCP); null si el repo no tiene uno. */
+  projectId?: number | null;
+  /** Rol de la persona dueña de la clave: decide su acceso al proyecto. */
+  userRole?: string;
 }
 
 export interface DevKeyView {

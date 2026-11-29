@@ -134,6 +134,12 @@ Copiar el bloque de la sección 7 al `CLAUDE.md` en la raíz del repo y hacer co
 | `asignar_ticket(codigo, persona)` | Asigna el ticket a otra persona activa del equipo (correo o nombre) — **con confirmación** | tickets abiertos del cliente–sistema |
 | `responder_cliente(codigo, texto)` | Envía la respuesta **directamente al cliente** a tu nombre (correo o portal) — **con confirmación** | **solo los asignados a ti** |
 | `vincular_commit(...)` | Registra un commit/rama/PR en el ticket | útil si no hay webhook |
+| `ver_expediente` | Entregables de la metodología del **proyecto vinculado al repo**, por fase | repo vinculado a un proyecto |
+| `ver_entregable(entregable)` | Secciones (con su key), guía de plantilla, baseVersion e imágenes | — |
+| `redactar_entregable(...)` | Guarda un **borrador** con las secciones indicadas; las demás no cambian | solo Pendiente o Borrador |
+| `adjuntar_imagen_entregable(...)` | Imagen local (PNG/JPG/WebP ≤ 5 MB) en una sección: evidencia de pruebas | solo Pendiente o Borrador |
+
+**Expediente desde el repo.** Un administrador vincula el repo a un proyecto del mismo cliente en **Clientes → Sistemas → Repositorios** (selector «Expediente: …»). Desde ese repo, Claude ve el expediente y redacta borradores a partir del código real, a nombre del dueño de la clave (que debe ser miembro del proyecto) y con «(vía Claude)» en el historial. Enviar a revisión, observar, aprobar y firmar siguen siendo de personas en DevDocs.
 
 **Confirmación:** `responder_cliente`, `asignar_ticket` y pasar a Espera del
 cliente o Derivado muestran un **cuadro en Claude Code** con el resumen exacto

@@ -54,6 +54,8 @@ set -e
 # no conformidades y auditorias); aplicarla igual, a mano.
 # Migracion 049 (049_ejemplo_ce_ticket): llena una vez el expediente del
 # proyecto CE-TICKET con el ejemplo; aplicarla igual, a mano.
+# Migracion 050 (050_repo_proyecto): repo vinculado a un proyecto para el
+# expediente por el MCP; aplicarla igual, a mano.
 cd /home/kubo/kubo
 git pull
 docker compose build backend monitor-worker web

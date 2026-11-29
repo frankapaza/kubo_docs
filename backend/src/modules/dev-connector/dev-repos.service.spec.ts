@@ -82,3 +82,19 @@ describe('DevReposService', () => {
     expect(decryptSecret(repo.updateRepo.mock.calls[0][1].webhookSecretEnc)).toBe(out.secret);
   });
 });
+
+describe('DevReposService.setProject', () => {
+  it('vincula un proyecto del mismo cliente, rechaza otro cliente y desvincula con null', async () => {
+    const repo = {
+      findRepoById: jest.fn(async () => ({ id: 3, clientSystemId: 2, githubFullName: 'a/b', isActive: 1, createdAt: new Date() })),
+      findProjectBrief: jest.fn(async (id: number) => (id === 10 ? { id: 10, clientId: 4, code: 'X', name: 'X' } : id === 11 ? { id: 11, clientId: 9, code: 'Y', name: 'Y' } : null)),
+      updateRepo: jest.fn(async (_id: number, data: Record<string, unknown>) => ({ id: 3, clientSystemId: 2, githubFullName: 'a/b', isActive: 1, createdAt: new Date(), ...data })),
+    };
+    const clientSystems = { findById: jest.fn(async () => ({ id: 2, clientId: 4, isActive: 1, systemId: 1 })) };
+    const service = new DevReposService(repo as never, clientSystems as never);
+    expect((await service.setProject(3, 10)).projectId).toBe(10);
+    await expect(service.setProject(3, 11)).rejects.toMatchObject({ status: 400 });
+    await expect(service.setProject(3, 12)).rejects.toMatchObject({ status: 404 });
+    expect((await service.setProject(3, null)).projectId).toBeNull();
+  });
+});

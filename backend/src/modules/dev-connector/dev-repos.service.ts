@@ -10,6 +10,7 @@ import { DevRepo } from './entities/dev-repo.entity';
 export interface DevRepoView {
   id: number;
   clientSystemId: number;
+  projectId: number | null;
   githubFullName: string;
   githubUrl: string;
   isActive: boolean;
@@ -91,6 +92,24 @@ export class DevReposService {
     return view(updated!);
   }
 
+  /**
+   * Vincula el repo a un proyecto del mismo cliente (o lo desvincula con null):
+   * desde ahí Claude trabaja el expediente de ese proyecto por el MCP.
+   */
+  async setProject(id: number, projectId: number | null): Promise<DevRepoView> {
+    const r = await this.findOrFail(id);
+    if (projectId != null) {
+      const p = await this.repo.findProjectBrief(projectId);
+      if (!p) throw new NotFoundException({ code: 'NOT_FOUND', message: 'Proyecto no encontrado.' });
+      const cs = await this.clientSystems.findById(Number(r.clientSystemId));
+      if (!cs || p.clientId == null || Number(p.clientId) !== Number(cs.clientId)) {
+        throw new BadRequestException({ code: 'BAD_INPUT', message: 'El proyecto debe ser del mismo cliente que el repositorio.' });
+      }
+    }
+    const updated = await this.repo.updateRepo(id, { projectId });
+    return view(updated!);
+  }
+
   async regenerateWebhookSecret(id: number): Promise<IssuedRepoSecret> {
     await this.findOrFail(id);
     const secret = newWebhookSecret();
@@ -125,6 +144,7 @@ function view(r: DevRepo): DevRepoView {
   return {
     id: Number(r.id),
     clientSystemId: Number(r.clientSystemId),
+    projectId: r.projectId == null ? null : Number(r.projectId),
     githubFullName: r.githubFullName,
     githubUrl: `https://github.com/${r.githubFullName}`,
     isActive: Boolean(Number(r.isActive)),
