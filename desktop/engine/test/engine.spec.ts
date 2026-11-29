@@ -266,7 +266,8 @@ describe('Engine', () => {
     central.routeFailures = 1;
     await clock.advance(15000);
     await clock.advance(15000);
-    await new Promise((res) => setTimeout(res, 20));
+    // El envío va en segundo plano con un reintento: se espera a que llegue (sin un tiempo fijo).
+    for (let i = 0; i < 200 && central.routeResults.length === 0; i++) await new Promise((res) => setTimeout(res, 10));
     expect(trace).toHaveBeenCalledTimes(1);
     expect(trace).toHaveBeenCalledWith('db.cliente.pe', 300);
     expect(central.routeResults).toHaveLength(1);
