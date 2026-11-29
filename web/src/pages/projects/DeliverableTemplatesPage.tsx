@@ -120,7 +120,7 @@ export default function DeliverableTemplatesPage() {
       <div>
         <h1 className="text-2xl font-semibold text-slate-900">Plantillas de entregables</h1>
         <p className="text-sm text-slate-600 mt-1">
-          La estructura de secciones con la que empieza cada documento del expediente. Un cliente con su propio formato (p. ej. PRODUCE) puede
+          La estructura de secciones con la que empieza cada documento del expediente. Un cliente con su propio formato (p. ej., una entidad pública con formato propio) puede
           tener su plantilla; si no, se usa la de Kubo. Los cambios aplican a los documentos nuevos.
         </p>
       </div>
@@ -154,7 +154,7 @@ export default function DeliverableTemplatesPage() {
           </label>
           {tpl.data && (
             <div className="text-xs text-slate-500 pb-2">
-              Hoy se usa: <Badge tone={tpl.data.source === 'CLIENTE' ? 'purple' : 'primary'}>{SOURCE_LABEL[tpl.data.source]}</Badge>
+              Plantilla vigente: <Badge tone={tpl.data.source === 'CLIENTE' ? 'purple' : 'primary'}>{SOURCE_LABEL[tpl.data.source]}</Badge>
               {clientId && tpl.data.source !== 'CLIENTE' && <span className="ml-1">— al guardar se crea la plantilla propia de este cliente.</span>}
             </div>
           )}
@@ -244,7 +244,7 @@ export default function DeliverableTemplatesPage() {
                         if (ok) reset.mutate();
                       }}
                     >
-                      {clientId ? 'Quitar plantilla del cliente' : 'Restablecer de fábrica'}
+                      {clientId ? 'Quitar plantilla del cliente' : 'Restaurar plantilla Kubo original'}
                     </Button>
                   )}
                   <Button icon={<SaveIcon size={16} />} loading={save.isPending} disabled={!name.trim() || !sections.length} onClick={() => save.mutate()}>

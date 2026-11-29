@@ -172,15 +172,17 @@ export class ActaSignaturesService {
     try {
       await this.email.send({
         to,
-        subject: remote ? `Firma el acta: ${title}` : `Confirma tu firma del acta: ${title}`,
-        text: `Hola ${participant.fullName}:\n\n${remote ? 'Revisa y firma' : 'Confirma que estás de acuerdo con'} el acta de «${title}»${cuando ? ` (${cuando})` : ''}:\n${link}\n\nEl enlace vence en ${CONFIRM_DAYS} días.`,
+        subject: remote ? `Solicitud de firma del acta: ${title}` : `Confirmación de firma del acta: ${title}`,
+        text: `Estimado(a) ${participant.fullName}:\n\n${remote ? 'Le solicitamos revisar y firmar' : 'Le solicitamos confirmar su conformidad con'} el acta de «${title}»${cuando ? ` (${cuando}, hora de Lima)` : ''}:\n${link}\n\nEl enlace vence en ${CONFIRM_DAYS} días.\n\nSaludos cordiales,\nEquipo Kubo`,
         html:
-          `<p style="margin:0 0 12px">Hola <strong>${escapeEmailHtml(participant.fullName)}</strong>:</p>` +
+          `<p style="margin:0 0 12px">Estimado(a) <strong>${escapeEmailHtml(participant.fullName)}</strong>:</p>` +
           (remote
-            ? `<p style="margin:0 0 6px">Te pedimos revisar y <strong>firmar</strong> el acta de <strong>${escapeEmailHtml(title)}</strong>${cuando ? ` (${escapeEmailHtml(cuando)})` : ''}. Puedes firmar con el dedo, el mouse o un lápiz desde tu propio dispositivo.</p>`
-            : `<p style="margin:0 0 6px">Te pedimos confirmar que estás de acuerdo con el acta de <strong>${escapeEmailHtml(title)}</strong>${cuando ? ` (${escapeEmailHtml(cuando)})` : ''}.</p>`) +
+            ? `<p style="margin:0 0 6px">Le solicitamos revisar y <strong>firmar</strong> el acta de <strong>${escapeEmailHtml(title)}</strong>${cuando ? ` (${escapeEmailHtml(cuando)}, hora de Lima)` : ''}. Puede firmar con el dedo, el mouse o un lápiz digital desde su dispositivo.</p>`
+            : `<p style="margin:0 0 6px">Le solicitamos confirmar su conformidad con el acta de <strong>${escapeEmailHtml(title)}</strong>${cuando ? ` (${escapeEmailHtml(cuando)}, hora de Lima)` : ''}.</p>`) +
           emailButton(link, remote ? 'Revisar y firmar el acta' : 'Revisar y confirmar el acta') +
-          `<p style="margin:0;font-size:12px;color:#7a8794">El enlace vence en ${CONFIRM_DAYS} días y solo se puede usar una vez.</p>`,
+          `<p style="margin:0 0 6px;font-size:12px;line-height:1.5;color:#7a8794">Si el botón no funciona, copie este enlace en su navegador:<br/><span style="color:#053777;word-break:break-all">${escapeEmailHtml(link)}</span></p>` +
+          `<p style="margin:0;font-size:12px;color:#7a8794">El enlace vence en ${CONFIRM_DAYS} días y solo se puede usar una vez.</p>` +
+          `<p style="margin:16px 0 0">Saludos cordiales,<br/><strong>Equipo Kubo</strong></p>`,
       });
     } catch (e) {
       await this.repo.delete({ id: sig.id });

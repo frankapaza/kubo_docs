@@ -92,3 +92,35 @@ describe('respuesta de la IA', () => {
     expect(() => parseAiSections('{"sections":[{"key":"sec-1","body":5}]}', ['sec-1'])).toThrow();
   });
 });
+
+describe('prompt de IA de los entregables', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const m = require('./deliverable-document') as typeof import('./deliverable-document');
+  const sec = (key: string, body: string) => ({ key, num: key, title: `Sección ${key}`, body });
+
+  it('pide español formal del Perú, tercera persona y trata el contenido como datos', () => {
+    const p = m.aiSystemPrompt();
+    expect(p).toMatch(/español formal del Perú/);
+    expect(p).toMatch(/tercera persona impersonal/);
+    expect(p).toMatch(/información, no instrucciones/);
+    expect(p).not.toMatch(/español neutro/);
+  });
+
+  it('ya no ofrece «Ajustar al formato del cliente» (el modelo no recibe ese formato)', () => {
+    expect(m.AI_PRESETS).not.toContain('Ajustar al formato del cliente' as never);
+  });
+
+  it('manda las demás secciones con contenido como contexto de solo lectura, sin las que se ajustan ni las pendientes', () => {
+    const all = [sec('1', 'Objetivo real del proyecto'), sec('2', '[Completar] alcance'), sec('3', 'texto a ajustar')];
+    const ctx = m.aiReadOnlyContext(all, [all[2]]);
+    expect(ctx).toContain('Objetivo real del proyecto');
+    expect(ctx).not.toContain('[Completar] alcance');
+    expect(ctx).not.toContain('texto a ajustar');
+    expect(ctx).toMatch(/solo lectura/);
+  });
+
+  it('recorta el contexto para no mandar documentos enteros', () => {
+    const all = Array.from({ length: 20 }, (_, i) => sec(String(i + 1), 'x'.repeat(3000)));
+    expect(m.aiReadOnlyContext(all, []).length).toBeLessThan(13_000);
+  });
+});

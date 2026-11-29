@@ -103,12 +103,12 @@ export class AgentSilenceWatch {
       return;
     }
     const alert = decision === 'ALERT';
-    const last = server.agentLastSeenAt ? formatPeruDateTime(server.agentLastSeenAt) : 'sin registro';
+    const last = server.agentLastSeenAt ? `${formatPeruDateTime(server.agentLastSeenAt)} (hora de Lima)` : 'sin registro';
     const base = ((this.config.get<string>('FRONTEND_URL') || '').trim() || DEFAULT_FRONTEND_URL).replace(/\/+$/, '');
     const link = `${base}/monitoreo/servidores?serverId=${id}`;
     const subject = alert
-      ? `[KUBO Monitoreo] El agente de ${server.name} no reporta`
-      : `[KUBO Monitoreo] El agente de ${server.name} volvió a reportar`;
+      ? `[Kubo Monitoreo] El agente de ${server.name} no reporta`
+      : `[Kubo Monitoreo] El agente de ${server.name} volvió a reportar`;
     const line = (name: string) =>
       alert
         ? `El agente del servidor ${name} lleva más de 10 minutos sin enviar datos. Último contacto: ${last}.`

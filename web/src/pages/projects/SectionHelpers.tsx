@@ -187,7 +187,7 @@ export function ScheduleTools(props: {
             Importar desde Excel
           </Button>
           <span className="text-[11px] text-slate-500 self-center">
-            Excel o CSV con columnas «Tarea» (o «Actividad»), «Inicio», «Fin» y, si quieres, «Responsable» — como el que exporta MS Project.
+            Excel o CSV con columnas «Tarea» (o «Actividad»), «Inicio», «Fin» y, si quieres, «Responsable» — como el que exporta Microsoft Project.
           </span>
         </div>
       )}
@@ -279,7 +279,7 @@ export function RolesTools(props: { participantsBody: string | null; readOnly: b
         Completar desde Participantes
       </Button>
       <span className="text-[11px] text-slate-500">
-        {people.length ? `${people.length} personas en Participantes; el cargo pasa como rol y luego lo ajustas.` : 'Llena primero la tabla de Participantes.'}
+        {people.length ? `${people.length} personas en Participantes; el cargo pasa como rol y luego lo ajustas.` : 'Primero completa la tabla de Participantes.'}
       </span>
     </div>
   );

@@ -141,10 +141,10 @@ export class DocumentsService {
     // Solo el contenido: el marco Kubo (logo y pie) lo pone EmailService (spec 2026-11-28).
     return `<p style="margin:0 0 4px;font-size:12px;color:#5b6b78;text-transform:uppercase;letter-spacing:.06em;font-weight:700">${this.escape(typeLabel)}</p>
 <h1 style="margin:0 0 16px;font-size:21px;line-height:1.3;color:#012660">${this.escape(doc.title)}</h1>
-<p style="margin:0 0 10px">Estimados de <strong>${this.escape(client)}</strong>,</p>
-<p style="margin:0 0 12px">Adjuntamos el documento <strong>"${this.escape(doc.title)}"</strong> (${this.escape(typeLabel)}) en formato PDF.</p>
+<p style="margin:0 0 10px">Estimados señores de <strong>${this.escape(client)}</strong>:</p>
+<p style="margin:0 0 12px">Adjuntamos el documento <strong>«${this.escape(doc.title)}»</strong> (${this.escape(typeLabel)}) en formato PDF.</p>
 ${msgBlock}
-<p style="margin:0 0 4px">Cualquier consulta, pueden responder este mismo correo.</p>
+<p style="margin:0 0 4px">Ante cualquier consulta, pueden responder a este correo.</p>
 <p style="margin:16px 0 0">Saludos cordiales,<br /><strong>${this.escape(brand)}</strong></p>
 <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin-top:22px">
   <tr><td style="padding:14px 16px;background:#f7f9fc;border:1px solid #e3e8ef;border-radius:8px">

@@ -93,11 +93,11 @@ export class ProbeSilenceWatch {
       return;
     }
     const alert = decision === 'ALERT';
-    const last = probe.lastSeenAt ? formatPeruDateTime(probe.lastSeenAt) : 'sin registro';
+    const last = probe.lastSeenAt ? `${formatPeruDateTime(probe.lastSeenAt)} (hora de Lima)` : 'sin registro';
     const link = `${(this.config.get<string>('FRONTEND_URL') || '').trim() || DEFAULT_FRONTEND_URL}/monitoreo/sondas`;
     const subject = alert
-      ? `Monitoreo: la sonda ${probe.code} dejó de reportar`
-      : `Monitoreo: la sonda ${probe.code} volvió a reportar`;
+      ? `[Kubo Monitoreo] La sonda ${probe.code} dejó de reportar`
+      : `[Kubo Monitoreo] La sonda ${probe.code} volvió a reportar`;
     const line = (code: string) =>
       alert
         ? `La sonda ${code} lleva más de 10 minutos sin reportar. Último contacto: ${last} (hora de Lima).`

@@ -147,10 +147,10 @@ class ClaimedRowFailure extends Error {
  */
 function unknownSenderReplyText(): string {
   return (
-    'Recibimos tu correo, pero esta dirección no está registrada en nuestro sistema, así que no ' +
-    'pudimos abrir un ticket a partir de él.\n\n' +
-    'Para poder atenderte por correo, pide a una persona de Kubo que registre tu dirección. ' +
-    'En cuanto quede registrada, tu próximo correo desde ella sí abrirá un ticket.'
+    'Recibimos su correo, pero esta dirección no está registrada en nuestro sistema, por lo que no ' +
+    'pudimos registrar su solicitud.\n\n' +
+    'Para atenderle por correo, solicite a su contacto en Kubo que registre su dirección. ' +
+    'Una vez registrada, sus próximos correos desde ella abrirán una solicitud automáticamente.'
   );
 }
 
@@ -837,7 +837,7 @@ export class InboundEmailService {
     try {
       await this.email.send({
         to: message.from,
-        subject: 'No pudimos crear un ticket con tu correo',
+        subject: 'No pudimos registrar su solicitud',
         html: `<p>${unknownSenderReplyText().replace('\n\n', '</p><p>')}</p>`,
         text: unknownSenderReplyText(),
         // Marcado como automático (RFC 3834) para que un autorespondedor del

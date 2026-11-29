@@ -203,10 +203,10 @@ export class DocumentSignatoriesService {
     // Solo el contenido: el marco Kubo (logo y pie) lo pone EmailService (spec 2026-11-28).
     return `<p style="margin:0 0 4px;font-size:12px;color:#5b6b78;text-transform:uppercase;letter-spacing:.06em;font-weight:700">Solicitud de firma electrónica</p>
 <h1 style="margin:0 0 16px;font-size:21px;line-height:1.3;color:#012660">${esc(docTitle)}</h1>
-<p style="margin:0 0 12px">Estimado/a <strong>${esc(signerName)}</strong>,</p>
-<p style="margin:0 0 6px"><strong>${esc(brand)}</strong> te solicita revisar y confirmar tu conformidad con el documento indicado. El enlace estará disponible hasta el <strong>${esc(exp)}</strong>.</p>
+<p style="margin:0 0 12px">Estimado(a) <strong>${esc(signerName)}</strong>:</p>
+<p style="margin:0 0 6px"><strong>${esc(brand)}</strong> le solicita revisar y firmar electrónicamente el documento indicado. El enlace estará disponible hasta el <strong>${esc(exp)}</strong>.</p>
 ${emailButton(signUrl, 'Revisar y firmar documento')}
-<p style="margin:0;font-size:12px;line-height:1.5;color:#7a8794">Si el botón no funciona, copia este enlace en tu navegador:<br/><span style="color:#053777;word-break:break-all">${esc(signUrl)}</span></p>
-<p style="margin:16px 0 0;font-size:12px;color:#7a8794">Si crees que recibiste este correo por error, ignóralo.</p>`;
+<p style="margin:0;font-size:12px;line-height:1.5;color:#7a8794">Si el botón no funciona, copie este enlace en su navegador:<br/><span style="color:#053777;word-break:break-all">${esc(signUrl)}</span></p>
+<p style="margin:16px 0 0;font-size:12px;color:#7a8794">Si recibió este correo por error, puede ignorarlo.</p>`;
   }
 }

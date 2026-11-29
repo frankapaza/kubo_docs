@@ -64,18 +64,18 @@ export class RequirementDetailService {
     try {
       await this.email.send({
         to: user.email,
-        subject: `${code}: necesitamos más detalle de tu requerimiento`,
+        subject: `${code}: necesitamos más detalle de su requerimiento`,
         html: [
-          `<p>Hola ${escapeHtml(user.fullName)}:</p>`,
-          `<p>Para evaluar tu requerimiento <strong>${escapeHtml(code)} · ${escapeHtml(item.title)}</strong> necesitamos un poco más de detalle:</p>`,
+          `<p>Estimado(a) ${escapeHtml(user.fullName)}:</p>`,
+          `<p>Para evaluar su requerimiento <strong>${escapeHtml(code)} · ${escapeHtml(item.title)}</strong> necesitamos un poco más de detalle:</p>`,
           `<blockquote style="border-left:4px solid #053777;background:#f7f9fc;margin:0 0 6px;padding:10px 14px;color:#33414d;border-radius:6px">${escapeHtml(message.trim()).replace(/\n/g, '<br>')}</blockquote>`,
-          emailCallout('Completa tu requerimiento', 'Agrega el detalle desde el portal; apenas lo tengamos seguimos con la evaluación.', {
+          emailCallout('Complete su requerimiento', 'Agregue el detalle desde el portal; en cuanto lo recibamos, continuaremos con la evaluación.', {
             href: link,
             label: 'Completar en el portal',
           }),
-          '<p>Gracias,<br>Equipo Kubo</p>',
+          '<p>Saludos cordiales,<br>Equipo Kubo</p>',
         ].join('\n'),
-        text: `Para evaluar ${code} · ${item.title} necesitamos más detalle:\n\n${message.trim()}\n\nCompleta el requerimiento en ${link}`,
+        text: `Para evaluar ${code} · ${item.title} necesitamos más detalle:\n\n${message.trim()}\n\nPuede completar el requerimiento en ${link}\n\nSaludos cordiales,\nEquipo Kubo`,
       });
       return { item, notified: true };
     } catch (e) {
