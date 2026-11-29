@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * MCP `kubo-devdocs`: los tickets (KB-) y requerimientos (RQ-) del cliente y
- * sistema al que pertenece la clave `kdev_`. Transporte stdio.
+ * sistema al que pertenece la clave `kdev_`, y el expediente (entregables de
+ * la metodología) del proyecto vinculado a su repo. Transporte stdio.
  *
  * Variables: DEVDOCS_URL (p. ej. https://docs.kuboti.com) y DEVDOCS_DEV_KEY.
  * Guía: docs/integracion/conector-tickets-claude.md en el repo de DevDocs.
@@ -16,6 +17,7 @@ import { join } from 'node:path';
 import { adjuntoResult, ToolResult } from './adjunto.js';
 import { DevDocsApi } from './api.js';
 import { confirmThen, elicitConfirmer } from './confirm.js';
+import { formatEntregable, formatExpediente, readImage } from './expediente.js';
 import { formatContexto, formatItem, formatPendientes } from './format.js';
 
 const codigo = z
@@ -50,7 +52,7 @@ function main(): void {
       return fn(api);
     });
 
-  const server = new McpServer({ name: 'kubo-devdocs', version: '0.2.0' });
+  const server = new McpServer({ name: 'kubo-devdocs', version: '0.3.0' });
   // Acciones que afectan a otros (cliente, compañeros, SLA): la persona las confirma en un cuadro.
   const confirm = elicitConfirmer(server.server);
 
@@ -285,6 +287,76 @@ function main(): void {
       withApi(async (a) => {
         await a.vincular(c.trim().toUpperCase(), { kind: tipo, ref, title: titulo, url });
         return `${tipo} ${ref} vinculado a ${c.trim().toUpperCase()}.`;
+      }),
+  );
+
+  // ------------------------------------------------------------ expediente del proyecto
+
+  const entregableId = z.number().int().positive().describe('El #id del entregable que muestra ver_expediente');
+
+  server.registerTool(
+    'ver_expediente',
+    {
+      title: 'Expediente del proyecto',
+      description:
+        'Lista los entregables de la metodología (actas, plan, análisis, diseño, pruebas, manuales…) del proyecto vinculado a este repositorio, con su estado. Úsalo para saber qué documentos faltan y cuáles se pueden redactar (✎).',
+      inputSchema: {},
+    },
+    () => withApi(async (a) => formatExpediente(await a.expediente())),
+  );
+
+  server.registerTool(
+    'ver_entregable',
+    {
+      title: 'Ver entregable',
+      description:
+        'Lee un entregable del expediente: sus secciones (con la key de cada una), la guía de la plantilla si aún no se redactó, la baseVersion y las imágenes adjuntas.',
+      inputSchema: { entregable: entregableId },
+    },
+    ({ entregable }) => withApi(async (a) => formatEntregable(await a.entregable(entregable))),
+  );
+
+  server.registerTool(
+    'redactar_entregable',
+    {
+      title: 'Redactar entregable (borrador)',
+      description:
+        'Guarda un borrador del entregable con el contenido de las secciones indicadas (las demás no cambian). Redacta en español formal (Perú), a partir del código y la documentación real del repositorio; no inventes datos del cliente, fechas ni firmas: deja «[Completar] …» donde falte información. Queda como BORRADOR con una nueva versión de trabajo: revisar, aprobar y firmar lo hacen personas en DevDocs. No sirve para entregables en revisión, aprobados o firmados.',
+      inputSchema: {
+        entregable: entregableId,
+        secciones: z
+          .array(z.object({ key: z.string().min(1).describe('La key de la sección (ver_entregable)'), body: z.string().max(100_000).describe('Contenido de la sección en Markdown') }))
+          .min(1)
+          .max(60),
+        baseVersion: z.string().regex(/^\d+\.\d+$/).optional().describe('La baseVersion que mostró ver_entregable; evita pisar cambios de otra persona'),
+        nota: z.string().max(500).optional().describe('Qué se redactó, para el historial'),
+      },
+    },
+    ({ entregable, secciones, baseVersion, nota }) =>
+      withApi(async (a) => {
+        const d = await a.guardarEntregable(entregable, { secciones, baseVersion: baseVersion ?? null, nota });
+        return `Borrador guardado: ${d.nomenclatura} (${d.estadoTexto}). ${secciones.length} sección(es) actualizada(s). Pide a una persona que lo revise y lo envíe a revisión en DevDocs.`;
+      }),
+  );
+
+  server.registerTool(
+    'adjuntar_imagen_entregable',
+    {
+      title: 'Adjuntar imagen a un entregable',
+      description:
+        'Adjunta una imagen local (captura de pruebas, diagrama; PNG, JPG o WebP, hasta 5 MB) a una sección de un entregable en borrador, con su leyenda. Sirve para la evidencia de pruebas.',
+      inputSchema: {
+        entregable: entregableId,
+        seccion: z.string().min(1).describe('La key de la sección (ver_entregable)'),
+        ruta: z.string().min(1).describe('Ruta del archivo de imagen en este equipo'),
+        leyenda: z.string().max(300).optional().describe('Texto bajo la figura'),
+      },
+    },
+    ({ entregable, seccion, ruta, leyenda }) =>
+      withApi(async (a) => {
+        const img = readImage(ruta);
+        const r = await a.imagenEntregable(entregable, { seccion, leyenda, base64: img.base64 });
+        return `Imagen adjuntada (#${r.id}) en la sección ${seccion} del entregable #${entregable}.`;
       }),
   );
 
