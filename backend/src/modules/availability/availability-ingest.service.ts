@@ -42,6 +42,8 @@ export interface SyncResponse {
   state: CombinedStateRow[];
   /** Avisos de agente (mudo, disco bajo) de los servidores `ACTIVE`. */
   serverAlerts: ServerAlert[];
+  /** Mediciones de ruta tipo WinMTR que la sonda debe hacer (solo backend; la sonda vieja lo ignora). */
+  traces?: { id: number; target: string; durationSec: number }[];
 }
 
 const toTarget = (s: MonitorService): ServiceTarget => ({

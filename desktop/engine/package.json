@@ -1,6 +1,6 @@
 {
   "name": "@kubo/monitor-engine",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Motor de la oficina: sonda oficina-01 como servicio de Windows.",
   "main": "dist/main.js",

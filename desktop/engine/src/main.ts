@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { runCheck, systemClock } from '@kubo/monitoring-core';
+import { runCheck, traceRoute, systemClock } from '@kubo/monitoring-core';
 import { CentralClient } from './central-client';
 import { DB_FILE, loadEngineConfig, loadLocalSecret, loadProbeToken, monitorHome } from './config';
 import { Engine } from './engine';
@@ -37,7 +37,7 @@ function main(): void {
 
   const outbox = new Outbox(join(home, DB_FILE));
   const central = new CentralClient(config.centralUrl, token);
-  const engine = new Engine({ config, outbox, central, clock: systemClock, check: runCheck, version, logger: log });
+  const engine = new Engine({ config, outbox, central, clock: systemClock, check: runCheck, trace: (target, sec) => traceRoute(target, sec), version, logger: log });
   engine.start();
   const server = startLocalApi(engine, { port: config.localPort, secret });
   server.on('listening', () => log.info(`Motor ${version} en marcha; API local en 127.0.0.1:${config.localPort}; central ${config.centralUrl}.`));

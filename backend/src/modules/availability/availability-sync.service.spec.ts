@@ -14,7 +14,8 @@ const makeSvc = (incidents: any[], ticketCodes: Record<number, string>, state: a
     findCodesByIds: jest.fn(async (ids: number[]) => new Map(ids.filter((i) => ticketCodes[i]).map((i) => [i, ticketCodes[i]]))),
   };
   const ingest = { sync: jest.fn(async () => ({ configVersion: 'v', config: null, orders: [], state })) };
-  return { svc: new AvailabilitySyncService(ingest as any, repo as any, tickets as any), tickets, ingest };
+  const routeTraces = { take: jest.fn(async () => [{ id: 1, target: 'x.test', durationSec: 300 }]) };
+  return { svc: new AvailabilitySyncService(ingest as any, repo as any, tickets as any, routeTraces as any), tickets, ingest, routeTraces };
 };
 
 describe('AvailabilitySyncService', () => {

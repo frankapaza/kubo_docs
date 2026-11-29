@@ -124,6 +124,8 @@ services:
       - ./backend/sql/migrations/051_firmas_entregables.sql:/docker-entrypoint-initdb.d/051_firmas_entregables.sql:ro
       # La 052: desfase del reloj de cada servidor que envía logs.
       - ./backend/sql/migrations/052_desfase_reloj_logs.sql:/docker-entrypoint-initdb.d/052_desfase_reloj_logs.sql:ro
+      # La 053: mediciones de ruta tipo WinMTR desde la sonda de oficina.
+      - ./backend/sql/migrations/053_ruta_winmtr.sql:/docker-entrypoint-initdb.d/053_ruta_winmtr.sql:ro
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p$$MYSQL_ROOT_PASSWORD"]
       interval: 10s

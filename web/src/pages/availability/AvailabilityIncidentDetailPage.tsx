@@ -6,6 +6,7 @@ import { availabilityApi, CheckRow, EvidenceOrigin, EvidenceView, IncidentEvent 
 import { useAuth } from '../../auth/AuthContext';
 import { askConfirm } from '../../ui/ConfirmDialog';
 import { toast } from '../../ui/Toast';
+import RouteTracesCard from './RouteTracesCard';
 import {
   apiMessage, btn, btnPrimary, EVENT_LABELS, fmtCheck, fmtDateTime, fmtDuration, inputStyle, INCIDENT_KIND_LABELS, labelStyle, STATUS_COLORS,
 } from './availability-ui';
@@ -222,6 +223,8 @@ export default function AvailabilityIncidentDetailPage() {
           </ul>
         </div>
       )}
+
+      <RouteTracesCard incidentId={inc.id} serviceId={inc.serviceId ?? null} />
 
       {(d.evidence.length > 0 || showEvidenceForm) && (
         <div style={card}>

@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { ProbeSide, StateRow } from '../../api/availability.api';
 import { fmtDateTime, STATUS_COLORS, STATUS_LABELS } from './availability-ui';
+import RouteTracesCard from './RouteTracesCard';
 
 const INK = '#1f2937';
 const MUTED = '#6d7577';
@@ -76,6 +78,8 @@ export interface StateBoardsProps {
  * red de cada servidor, que mide la ruta y no la aplicación.
  */
 export default function StateBoards({ rows, clientName, cooling, onCheck }: StateBoardsProps) {
+  // Servicio cuya ruta (tipo WinMTR) se muestra en la ventana.
+  const [routeFor, setRouteFor] = useState<{ id: number; name: string } | null>(null);
   const pings = rows.filter((r) => r.protocol === 'ICMP');
   const services = rows.filter((r) => r.protocol !== 'ICMP');
   // «Sin datos» no es un problema del servicio (p. ej. recién creado): solo caídas, rutas, lentitud o verificación.
@@ -84,6 +88,17 @@ export default function StateBoards({ rows, clientName, cooling, onCheck }: Stat
   const avgPing = officeMs.length ? Math.round(officeMs.reduce((a, b) => a + b, 0) / officeMs.length) : null;
   const slowPings = pings.filter((p) => latencyTone(p.office, p.latencyThresholdMs) === BAD).length;
   const openIncidents = rows.filter((r) => r.incidentId !== null).length;
+
+  const routeBtn = (id: number, name: string) => (
+    <button
+      type="button"
+      onClick={() => setRouteFor({ id, name })}
+      title="Medición de ruta tipo WinMTR desde la sonda de la oficina"
+      style={{ fontSize: 12, padding: '5px 10px', borderRadius: 6, border: `1px solid ${LINE}`, background: '#fff', color: INK, cursor: 'pointer', whiteSpace: 'nowrap' }}
+    >
+      Ruta
+    </button>
+  );
 
   const checkBtn = (id: number) => (
     <button
@@ -99,6 +114,22 @@ export default function StateBoards({ rows, clientName, cooling, onCheck }: Stat
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+      {routeFor && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={'Ruta hacia ' + routeFor.name}
+          onClick={() => setRouteFor(null)}
+          style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 60, padding: 16 }}
+        >
+          <div onClick={(e) => e.stopPropagation()} style={{ width: 860, maxWidth: '100%', maxHeight: '90vh', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <button type="button" onClick={() => setRouteFor(null)} style={{ fontSize: 13, padding: '6px 12px', borderRadius: 6, border: 'none', background: '#fff', cursor: 'pointer' }}>Cerrar</button>
+            </div>
+            <RouteTracesCard serviceId={routeFor.id} title={'Ruta hacia ' + routeFor.name + ' (tipo WinMTR)'} />
+          </div>
+        </div>
+      )}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 12 }}>
         <Tile
           label="Servicios"
@@ -145,7 +176,10 @@ export default function StateBoards({ rows, clientName, cooling, onCheck }: Stat
                     <Link to={`/monitoreo/incidentes/${r.incidentId}`} className="text-blue-700 hover:underline" style={{ fontSize: 12 }}>{r.ticketCode ?? 'Incidente'}</Link>
                   )}
                 </div>
-                {checkBtn(r.serviceId)}
+                <span style={{ display: 'flex', gap: 6 }}>
+                  {routeBtn(r.serviceId, r.serviceName)}
+                  {checkBtn(r.serviceId)}
+                </span>
               </div>
             ))}
           </div>
@@ -181,7 +215,10 @@ export default function StateBoards({ rows, clientName, cooling, onCheck }: Stat
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <Link to={`/monitoreo/servidores/${r.serverId}`} style={{ fontSize: 12 }} className="text-blue-700 hover:underline">Ver historial por hora</Link>
-                  {checkBtn(r.serviceId)}
+                  <span style={{ display: 'flex', gap: 6 }}>
+                    {routeBtn(r.serviceId, r.serviceName ?? r.serverName)}
+                    {checkBtn(r.serviceId)}
+                  </span>
                 </div>
               </div>
             ))}

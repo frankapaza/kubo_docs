@@ -74,6 +74,8 @@ export interface IncidentListRow {
   childCount: number;
   parentId: number | null;
   serverId: number;
+  /** El servicio del incidente (null en uno de servidor): para medir la ruta desde la web. */
+  serviceId: number | null;
 }
 
 export interface CheckRow {
@@ -333,6 +335,7 @@ export class AvailabilityStateService {
         childCount: childCount.get(n(i.id)) ?? 0,
         parentId: nOrNull(i.parentId),
         serverId: n(i.serverId),
+        serviceId: nOrNull(i.serviceId),
       };
     });
   }
