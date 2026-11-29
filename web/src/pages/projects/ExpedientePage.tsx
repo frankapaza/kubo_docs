@@ -647,7 +647,7 @@ function ProjectWork({ projectId }: { projectId: number }) {
               </thead>
               <tbody>
                 {list.map((x) => {
-                  const href = x.type === 'RQ' ? '/work-items?item=' + x.id : '/tickets/' + x.id;
+                  const href = x.type === 'RQ' ? '/work-items/' + x.id : '/tickets/' + x.id;
                   return (
                     <tr key={x.type + '-' + x.id} className="border-b border-slate-50">
                       <td className="py-2 pr-2 whitespace-nowrap">

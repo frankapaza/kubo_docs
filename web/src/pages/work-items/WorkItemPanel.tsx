@@ -15,7 +15,9 @@ import WorkItemSpecAssistant from './WorkItemSpecAssistant';
 
 export interface WorkItemPanelProps {
   workItemId: number;
-  onClose: () => void;
+  /** "page": pantalla propia del requerimiento (dos columnas); "drawer": panel lateral. */
+  variant?: 'page' | 'drawer';
+  onClose?: () => void;
   /**
    * Avisa al tablero que algo cambió (prioridad o asignado), para que
    * refresque su propia lista — necesario porque el tablero puede estar
@@ -51,7 +53,7 @@ const fieldValue: React.CSSProperties = { color: 'var(--k-ink-2)', textAlign: 'r
  * recarga el detalle para que el timeline mostrado sea siempre el real, no
  * uno optimista.
  */
-export default function WorkItemPanel({ workItemId, onClose, onChanged }: WorkItemPanelProps) {
+export default function WorkItemPanel({ workItemId, variant = 'drawer', onClose = () => undefined, onChanged }: WorkItemPanelProps) {
   const [detail, setDetail] = useState<WorkItemDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -135,11 +137,11 @@ export default function WorkItemPanel({ workItemId, onClose, onChanged }: WorkIt
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape' && variant === 'drawer') onClose();
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, [onClose, variant]);
 
   // Tras una escritura exitosa (assign/changePriority), se relee el detalle
   // completo: es la única forma de que el timeline mostrado refleje el
@@ -206,6 +208,216 @@ export default function WorkItemPanel({ workItemId, onClose, onChanged }: WorkIt
 
   const item = detail?.workItem ?? null;
   const label = item?.code ?? `#${workItemId}`;
+  const isPage = variant === 'page';
+
+  const h3: React.CSSProperties = { margin: '0 0 12px', fontSize: 12, fontWeight: 600, color: 'var(--k-muted)' };
+  const card: React.CSSProperties = isPage
+    ? { background: '#fff', border: '1px solid var(--k-border)', borderRadius: 10, padding: 18 }
+    : {};
+
+  const alerts = item && (
+    <>
+      {actionError && (
+        <div
+          role="alert"
+          style={{
+            fontSize: 12, color: 'oklch(0.5 0.16 25)', background: 'oklch(0.96 0.02 25)',
+            border: '1px solid oklch(0.88 0.05 25)', borderRadius: 6, padding: '8px 10px',
+          }}
+        >
+          {actionError}
+        </div>
+      )}
+      {refreshError && (
+        <div
+          role="alert"
+          style={{
+            fontSize: 12, color: 'oklch(0.5 0.11 70)', background: 'oklch(0.97 0.02 78)',
+            border: '1px solid oklch(0.9 0.05 78)', borderRadius: 6, padding: '8px 10px',
+          }}
+        >
+          {refreshError}
+        </div>
+      )}
+    </>
+  );
+
+  const description = item && (
+    <>
+      <section>
+        <h3 style={{ margin: '0 0 6px', fontSize: 12, fontWeight: 600, color: 'var(--k-muted)' }}>Descripción</h3>
+        <p style={{ margin: 0, fontSize: 13, lineHeight: 1.6, color: 'var(--k-ink-2)', whiteSpace: 'pre-wrap' }}>
+          {item.descriptionMd || 'Sin descripción.'}
+        </p>
+      </section>
+
+      {item.acceptanceCriteria && item.acceptanceCriteria.length > 0 && (
+        <section>
+          <h3 style={{ margin: '0 0 6px', fontSize: 12, fontWeight: 600, color: 'var(--k-muted)' }}>
+            Criterios de aceptación
+          </h3>
+          <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, lineHeight: 1.6, color: 'var(--k-ink-2)' }}>
+            {item.acceptanceCriteria.map((c, idx) => (
+              <li key={idx}>{c}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
+  );
+
+  /** Estado, responsables y sistema: en la página van a la derecha. */
+  const controls = item && (
+    <>
+      <section style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12 }}>
+        <div style={fieldRow}>
+          <span style={fieldLabel}>Estado</span>
+          <span style={fieldValue}>{STATUS_LABELS[item.status]}</span>
+        </div>
+        <div style={fieldRow}>
+          <span style={fieldLabel}>Cliente</span>
+          <span style={fieldValue}>{clientName ?? String(item.clientId)}</span>
+        </div>
+        <div style={fieldRow}>
+          <span style={fieldLabel}>Fecha objetivo</span>
+          <span style={fieldValue}>{formatDueDate(item.dueDate)}</span>
+        </div>
+      </section>
+      <span style={{ fontSize: 11, color: 'var(--k-faint)', lineHeight: 1.5, marginTop: -8 }}>
+        La fecha objetivo es una meta que se propone el equipo, no un compromiso de SLA con el cliente.
+      </span>
+
+      <label htmlFor="work-item-panel-priority">
+        <span style={{ fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 5 }}>Prioridad</span>
+        <select
+          id="work-item-panel-priority"
+          value={item.priority}
+          disabled={busy}
+          aria-label={`Cambiar prioridad de ${label}`}
+          onChange={(e) => handlePriorityChange(e.target.value as WorkItemPriority)}
+          style={{
+            fontSize: 13, padding: '8px 10px', border: '1px solid var(--k-border)', borderRadius: 6,
+            width: '100%', boxSizing: 'border-box',
+            background: PRIORITY_STYLES[item.priority].bg, color: PRIORITY_STYLES[item.priority].fg,
+            fontWeight: 600,
+          }}
+        >
+          {PRIORITIES.map((p) => (
+            <option key={p} value={p}>{p}</option>
+          ))}
+        </select>
+      </label>
+
+      <label htmlFor="work-item-panel-assignee">
+        <span style={{ fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 5 }}>Asignado</span>
+        <select
+          id="work-item-panel-assignee"
+          value={item.assigneeUserId ?? ''}
+          disabled={busy}
+          aria-label={`Cambiar asignado de ${label}`}
+          onChange={(e) => handleAssigneeChange(e.target.value)}
+          style={{
+            fontSize: 13, padding: '8px 10px', border: '1px solid var(--k-border)', borderRadius: 6,
+            width: '100%', boxSizing: 'border-box',
+          }}
+        >
+          <option value="">Sin asignar</option>
+          {agents.map((a) => (
+            <option key={a.userId} value={a.userId}>{a.fullName}</option>
+          ))}
+        </select>
+      </label>
+
+      <ClientSystemSelect
+        id="work-item-panel-system"
+        clientId={item.clientId}
+        value={item.clientSystemId ?? null}
+        disabled={busy}
+        onChange={handleSystemChange}
+      />
+    </>
+  );
+
+  const minimumDocs = item && (
+    <section>
+      <h3 style={h3}>Documentos mínimos</h3>
+      <MinimumDocsCard key={docsVersion} subject="work-items" id={workItemId} onChanged={reloadAfterChange} />
+    </section>
+  );
+
+  const spec = item && (
+    <section>
+      <h3 style={h3}>Especificación con IA</h3>
+      <WorkItemSpecAssistant item={item} onChanged={reloadAfterChange} />
+    </section>
+  );
+
+  const rest = item && (
+    <>
+      <section style={card}>
+        <h3 style={h3}>Documentos</h3>
+        <WorkItemDocumentsPanel workItemId={workItemId} onChanged={reloadAfterChange} />
+      </section>
+
+      <section style={card}>
+        <h3 style={h3}>Acta de conformidad</h3>
+        <WorkItemConformityPanel
+          workItemId={workItemId}
+          clientId={item.clientId}
+          status={item.status}
+          onChanged={reloadAfterChange}
+        />
+      </section>
+
+      <section style={card}>
+        <h3 style={h3}>Código</h3>
+        <CodeLinksPanel target={{ workItemId }} />
+      </section>
+
+      <section style={card}>
+        <h3 style={h3}>Historial</h3>
+        <WorkItemTimeline events={detail!.timeline} usersById={usersById} />
+      </section>
+    </>
+  );
+
+  const loadState = (
+    <>
+      {loading && <span style={{ fontSize: 13, color: 'var(--k-muted)' }}>Cargando…</span>}
+      {loadError && (
+        <span role="alert" style={{ fontSize: 13, color: 'oklch(0.5 0.16 25)' }}>{loadError}</span>
+      )}
+    </>
+  );
+
+  if (isPage) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <div>
+          <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 12, color: 'var(--k-muted)' }}>{label}</span>
+          <h1 id="work-item-panel-title" style={{ margin: '4px 0 0', fontSize: 22, fontWeight: 600 }}>
+            {item?.title ?? 'Requerimiento'}
+          </h1>
+        </div>
+        {loadState}
+        {alerts}
+        {item && (
+          <div className="wi-page-grid" style={{ display: 'grid', gap: 16, alignItems: 'start' }}>
+            <style>{'.wi-page-grid{grid-template-columns:minmax(0,1fr)}.wi-page-aside{order:-1}@media (min-width:1024px){.wi-page-grid{grid-template-columns:minmax(0,1fr) 340px}.wi-page-aside{order:0}}'}</style>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
+              <section style={{ ...card, display: 'flex', flexDirection: 'column', gap: 16 }}>{description}</section>
+              <section style={card}>{spec}</section>
+              {rest}
+            </div>
+            <aside className="wi-page-aside" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <section style={{ ...card, display: 'flex', flexDirection: 'column', gap: 16 }}>{controls}</section>
+              <section style={card}>{minimumDocs}</section>
+            </aside>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div
@@ -242,158 +454,15 @@ export default function WorkItemPanel({ workItemId, onClose, onChanged }: WorkIt
             ×
           </button>
         </div>
-
-        {loading && <span style={{ fontSize: 13, color: 'var(--k-muted)' }}>Cargando…</span>}
-        {loadError && (
-          <span role="alert" style={{ fontSize: 13, color: 'oklch(0.5 0.16 25)' }}>{loadError}</span>
-        )}
-
+        {loadState}
         {item && (
           <>
-            {actionError && (
-              <div
-                role="alert"
-                style={{
-                  fontSize: 12, color: 'oklch(0.5 0.16 25)', background: 'oklch(0.96 0.02 25)',
-                  border: '1px solid oklch(0.88 0.05 25)', borderRadius: 6, padding: '8px 10px',
-                }}
-              >
-                {actionError}
-              </div>
-            )}
-            {refreshError && (
-              <div
-                role="alert"
-                style={{
-                  fontSize: 12, color: 'oklch(0.5 0.11 70)', background: 'oklch(0.97 0.02 78)',
-                  border: '1px solid oklch(0.9 0.05 78)', borderRadius: 6, padding: '8px 10px',
-                }}
-              >
-                {refreshError}
-              </div>
-            )}
-
-            <section>
-              <h3 style={{ margin: '0 0 6px', fontSize: 12, fontWeight: 600, color: 'var(--k-muted)' }}>Descripción</h3>
-              <p style={{ margin: 0, fontSize: 13, lineHeight: 1.6, color: 'var(--k-ink-2)', whiteSpace: 'pre-wrap' }}>
-                {item.descriptionMd || 'Sin descripción.'}
-              </p>
-            </section>
-
-            {item.acceptanceCriteria && item.acceptanceCriteria.length > 0 && (
-              <section>
-                <h3 style={{ margin: '0 0 6px', fontSize: 12, fontWeight: 600, color: 'var(--k-muted)' }}>
-                  Criterios de aceptación
-                </h3>
-                <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, lineHeight: 1.6, color: 'var(--k-ink-2)' }}>
-                  {item.acceptanceCriteria.map((c, idx) => (
-                    <li key={idx}>{c}</li>
-                  ))}
-                </ul>
-              </section>
-            )}
-
-            <section style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12 }}>
-              <div style={fieldRow}>
-                <span style={fieldLabel}>Estado</span>
-                <span style={fieldValue}>{STATUS_LABELS[item.status]}</span>
-              </div>
-              <div style={fieldRow}>
-                <span style={fieldLabel}>Cliente</span>
-                <span style={fieldValue}>{clientName ?? String(item.clientId)}</span>
-              </div>
-              <div style={fieldRow}>
-                <span style={fieldLabel}>Fecha objetivo</span>
-                <span style={fieldValue}>{formatDueDate(item.dueDate)}</span>
-              </div>
-            </section>
-            <span style={{ fontSize: 11, color: 'var(--k-faint)', lineHeight: 1.5, marginTop: -8 }}>
-              La fecha objetivo es una meta que se propone el equipo, no un compromiso de SLA con el cliente.
-            </span>
-
-            <label htmlFor="work-item-panel-priority">
-              <span style={{ fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 5 }}>Prioridad</span>
-              <select
-                id="work-item-panel-priority"
-                value={item.priority}
-                disabled={busy}
-                aria-label={`Cambiar prioridad de ${label}`}
-                onChange={(e) => handlePriorityChange(e.target.value as WorkItemPriority)}
-                style={{
-                  fontSize: 13, padding: '8px 10px', border: '1px solid var(--k-border)', borderRadius: 6,
-                  width: '100%', boxSizing: 'border-box',
-                  background: PRIORITY_STYLES[item.priority].bg, color: PRIORITY_STYLES[item.priority].fg,
-                  fontWeight: 600,
-                }}
-              >
-                {PRIORITIES.map((p) => (
-                  <option key={p} value={p}>{p}</option>
-                ))}
-              </select>
-            </label>
-
-            <label htmlFor="work-item-panel-assignee">
-              <span style={{ fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 5 }}>Asignado</span>
-              <select
-                id="work-item-panel-assignee"
-                value={item.assigneeUserId ?? ''}
-                disabled={busy}
-                aria-label={`Cambiar asignado de ${label}`}
-                onChange={(e) => handleAssigneeChange(e.target.value)}
-                style={{
-                  fontSize: 13, padding: '8px 10px', border: '1px solid var(--k-border)', borderRadius: 6,
-                  width: '100%', boxSizing: 'border-box',
-                }}
-              >
-                <option value="">Sin asignar</option>
-                {agents.map((a) => (
-                  <option key={a.userId} value={a.userId}>{a.fullName}</option>
-                ))}
-              </select>
-            </label>
-
-            <ClientSystemSelect
-              id="work-item-panel-system"
-              clientId={item.clientId}
-              value={item.clientSystemId ?? null}
-              disabled={busy}
-              onChange={handleSystemChange}
-            />
-
-            <section>
-              <h3 style={{ margin: '0 0 12px', fontSize: 12, fontWeight: 600, color: 'var(--k-muted)' }}>Especificación con IA</h3>
-              <WorkItemSpecAssistant item={item} onChanged={reloadAfterChange} />
-            </section>
-
-            <section>
-              <h3 style={{ margin: '0 0 12px', fontSize: 12, fontWeight: 600, color: 'var(--k-muted)' }}>Documentos mínimos</h3>
-              <MinimumDocsCard key={docsVersion} subject="work-items" id={workItemId} onChanged={reloadAfterChange} />
-            </section>
-
-            <section>
-              <h3 style={{ margin: '0 0 12px', fontSize: 12, fontWeight: 600, color: 'var(--k-muted)' }}>Documentos</h3>
-              <WorkItemDocumentsPanel workItemId={workItemId} onChanged={reloadAfterChange} />
-            </section>
-
-            <section>
-              <h3 style={{ margin: '0 0 12px', fontSize: 12, fontWeight: 600, color: 'var(--k-muted)' }}>Acta de conformidad</h3>
-              <WorkItemConformityPanel
-                workItemId={workItemId}
-                clientId={item.clientId}
-                status={item.status}
-                onChanged={reloadAfterChange}
-              />
-            </section>
-
-            <section>
-              <h3 style={{ margin: '0 0 12px', fontSize: 12, fontWeight: 600, color: 'var(--k-muted)' }}>Código</h3>
-              <CodeLinksPanel target={{ workItemId }} />
-            </section>
-
-            <section>
-              <h3 style={{ margin: '0 0 12px', fontSize: 12, fontWeight: 600, color: 'var(--k-muted)' }}>Historial</h3>
-              <WorkItemTimeline events={detail!.timeline} usersById={usersById} />
-            </section>
+            {alerts}
+            {description}
+            {controls}
+            {spec}
+            {minimumDocs}
+            {rest}
           </>
         )}
       </div>

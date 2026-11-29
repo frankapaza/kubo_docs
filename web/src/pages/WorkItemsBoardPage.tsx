@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { DragEvent } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { workItemsApi } from '../api/work-items.api';
 import { clientsApi } from '../api/clients.api';
@@ -12,7 +12,6 @@ import { BOARD_COLUMNS, STATUS_LABELS } from './work-items/workitem-ui';
 import MoveReasonDialog from './work-items/MoveReasonDialog';
 import BoardColumn from './work-items/BoardColumn';
 import type { DropTarget } from './work-items/BoardColumn';
-import WorkItemPanel from './work-items/WorkItemPanel';
 import NewWorkItemDialog from './work-items/NewWorkItemDialog';
 import RequirementIntakeInbox from './work-items/RequirementIntakeInbox';
 import { clientColor } from './work-items/client-colors';
@@ -110,10 +109,13 @@ export default function WorkItemsBoardPage() {
   const [clients, setClients] = useState<Client[]>([]);
   const [agents, setAgents] = useState<SupportAgentView[]>([]);
   const [usersById, setUsersById] = useState<Map<number, string>>(new Map());
-  const [openItemId, setOpenItemId] = useState<number | null>(() => Number(searchParams.get('item')) || null);
+  // Cada requerimiento tiene su pantalla (/work-items/:id); los enlaces viejos con ?item= llevan a ella.
+  const navigate = useNavigate();
+  const legacyItem = Number(searchParams.get('item')) || null;
+  const setOpenItemId = (id: number) => navigate(`/work-items/${id}`);
   // Sube cada vez que el panel cambia algo, para que la bandeja de
   // solicitados también se recargue (aceptar, pedir detalle desde el panel).
-  const [inboxKey, setInboxKey] = useState(0);
+  const [inboxKey] = useState(0);
   const [newItemOpen, setNewItemOpen] = useState(false);
   const [outOfFlowOpen, setOutOfFlowOpen] = useState(false);
 
@@ -436,6 +438,8 @@ export default function WorkItemsBoardPage() {
     void performMove(item, toStatus, toIndex, reason);
   };
 
+  if (legacyItem) return <Navigate to={`/work-items/${legacyItem}`} replace />;
+
   return (
     <div
       ref={boardRef}
@@ -694,16 +698,6 @@ export default function WorkItemsBoardPage() {
       </>
       )}
 
-      {openItemId !== null && (
-        <WorkItemPanel
-          workItemId={openItemId}
-          onClose={() => setOpenItemId(null)}
-          onChanged={() => {
-            void refetchList();
-            setInboxKey((k) => k + 1);
-          }}
-        />
-      )}
 
       <NewWorkItemDialog
         open={newItemOpen}
