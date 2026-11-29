@@ -1,6 +1,6 @@
 {
   "name": "kubo-devdocs-mcp",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "MCP de Kubo DevDocs: los tickets y requerimientos del cliente-sistema del repo, para Claude Code.",
   "type": "module",

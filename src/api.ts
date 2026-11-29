@@ -1,4 +1,5 @@
 /** Cliente HTTP de `/api/v1/dev/*` en Kubo DevDocs, autenticado con la clave `kdev_`. */
+import type { EntregableView, ExpedienteView } from './expediente.js';
 
 export interface ContextoView {
   cliente: string;
@@ -139,11 +140,34 @@ export class DevDocsApi {
     return this.call('POST', `/items/${encodeURIComponent(codigo)}/borrador`, { texto });
   }
 
+  /** Expediente del proyecto vinculado al repo. */
+  expediente(): Promise<ExpedienteView> {
+    return this.call('GET', '/expediente');
+  }
+
+  entregable(id: number): Promise<EntregableView> {
+    return this.call('GET', `/expediente/${encodeURIComponent(String(id))}`);
+  }
+
+  /** Guarda un borrador: solo las secciones enviadas cambian. */
+  guardarEntregable(id: number, body: { secciones: Array<{ key: string; body: string }>; baseVersion: string; nota?: string }): Promise<EntregableView> {
+    return this.call('PUT', `/expediente/${encodeURIComponent(String(id))}`, body);
+  }
+
+  /** Multipart (campo «file»): el servidor la valida después de comprobar la clave. */
+  imagenEntregable(id: number, img: { seccion: string; leyenda?: string; bytes: Buffer; mime: string; nombre: string }): Promise<{ id: number }> {
+    const form = new FormData();
+    form.append('seccion', img.seccion);
+    if (img.leyenda) form.append('leyenda', img.leyenda);
+    form.append('file', new Blob([new Uint8Array(img.bytes)], { type: img.mime }), img.nombre);
+    return this.call('POST', `/expediente/${encodeURIComponent(String(id))}/imagenes`, form);
+  }
+
   vincular(codigo: string, v: { kind: LinkKind; ref: string; title?: string; url?: string }): Promise<{ ok: true }> {
     return this.call('POST', `/items/${encodeURIComponent(codigo)}/vinculos`, v);
   }
 
-  private async call<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
+  private async call<T>(method: 'GET' | 'POST' | 'PUT', path: string, body?: unknown): Promise<T> {
     let res: Response;
     try {
       res = await this.fetchImpl(this.base + path, {
@@ -151,9 +175,9 @@ export class DevDocsApi {
         headers: {
           'X-Kubo-Dev-Key': this.key,
           Accept: 'application/json',
-          ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+          ...(body !== undefined && !(body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}),
         },
-        body: body !== undefined ? JSON.stringify(body) : undefined,
+        body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
     } catch (e) {
@@ -175,6 +199,7 @@ export class DevDocsApi {
       case 401:
         throw new DevDocsError('Clave inválida o revocada: genera otra en DevDocs → Mis claves de desarrollo y vuelve a ejecutar `claude mcp add`.', 401);
       case 404:
+        if (path.startsWith('/expediente')) throw new DevDocsError(msg || 'Ese entregable no existe en el proyecto.', 404);
         throw new DevDocsError('Ese código no existe en este cliente/sistema (o no tiene sistema asignado).', 404);
       case 429:
         throw new DevDocsError(`Demasiadas peticiones seguidas. ${msg}`.trim(), 429);
