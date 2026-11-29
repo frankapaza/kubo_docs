@@ -20,6 +20,8 @@ export interface PrincipalRow {
   clientId: number;
   clientName: string;
   systemName: string;
+  projectId: number | null;
+  userRole: string;
   lastUsedAt: Date | null;
 }
 
@@ -85,8 +87,8 @@ export class DevConnectorRepository {
    */
   async findPrincipalByFingerprint(fingerprint: string): Promise<PrincipalRow | null> {
     const rows: Array<Record<string, unknown>> = await this.keys.query(
-      `SELECT k.id AS keyId, k.user_id AS userId, u.full_name AS userName,
-              r.id AS repoId, r.github_full_name AS repoFullName,
+      `SELECT k.id AS keyId, k.user_id AS userId, u.full_name AS userName, u.role AS userRole,
+              r.id AS repoId, r.github_full_name AS repoFullName, r.project_id AS projectId,
               cs.id AS clientSystemId, cs.client_id AS clientId,
               c.razon_social AS clientName, s.name AS systemName,
               k.last_used_at AS lastUsedAt
@@ -114,8 +116,20 @@ export class DevConnectorRepository {
       clientId: Number(r.clientId),
       clientName: String(r.clientName),
       systemName: String(r.systemName),
+      projectId: r.projectId == null ? null : Number(r.projectId),
+      userRole: String(r.userRole ?? ''),
       lastUsedAt: r.lastUsedAt ? new Date(r.lastUsedAt as string) : null,
     };
+  }
+
+  /** Datos mínimos de un proyecto para vincularlo a un repo (sin cargar ProjectsModule aquí). */
+  async findProjectBrief(id: number): Promise<{ id: number; clientId: number | null; code: string; name: string } | null> {
+    const rows: Array<Record<string, unknown>> = await this.repos.query(
+      'SELECT id, client_id AS clientId, code, name FROM projects WHERE id = ? LIMIT 1',
+      [id],
+    );
+    const r = rows[0];
+    return r ? { id: Number(r.id), clientId: r.clientId == null ? null : Number(r.clientId), code: String(r.code), name: String(r.name) } : null;
   }
 
   async touchKey(keyId: number, at: Date): Promise<void> {

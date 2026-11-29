@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { devConnectorApi, IssuedRepoSecret, webhookUrl } from '../../api/dev-connector.api';
+import { projectsApi } from '../../api/projects.api';
 import { useAuth } from '../../auth/AuthContext';
 import { canManageUsers } from '../../auth/permissions';
 import { toast } from '../../ui/Toast';
@@ -25,7 +26,7 @@ function apiError(e: unknown, fallback: string): string {
  * Registrar, desactivar y regenerar el secreto es de ADMIN (lo exige el
  * servidor); el resto del personal ve la lista.
  */
-export default function ClientSystemReposSection({ clientSystemId, systemName }: { clientSystemId: number; systemName: string }) {
+export default function ClientSystemReposSection({ clientSystemId, systemName, clientId }: { clientSystemId: number; systemName: string; clientId?: number }) {
   const { user } = useAuth();
   const isAdmin = canManageUsers(user);
   const qc = useQueryClient();
@@ -34,6 +35,20 @@ export default function ClientSystemReposSection({ clientSystemId, systemName }:
   const [issued, setIssued] = useState<IssuedRepoSecret | null>(null);
 
   const repos = useQuery({ queryKey: key, queryFn: () => devConnectorApi.listRepos(clientSystemId) });
+  // Proyectos del cliente: el repo puede vincularse a uno para que Claude trabaje su expediente.
+  const projects = useQuery({
+    queryKey: ['projects', 'client', clientId],
+    queryFn: () => projectsApi.list({ status: 'ACTIVE', clientId }),
+    enabled: isAdmin && !!clientId,
+  });
+  const linkProject = useMutation({
+    mutationFn: (r: { id: number; projectId: number | null }) => devConnectorApi.setRepoProject(r.id, r.projectId),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: key });
+      toast.success('Proyecto del repositorio actualizado.');
+    },
+    onError: (e) => toast.error(apiError(e, 'No se pudo vincular el proyecto.')),
+  });
 
   const register = useMutation({
     mutationFn: () => devConnectorApi.registerRepo(clientSystemId, name),
@@ -85,6 +100,23 @@ export default function ClientSystemReposSection({ clientSystemId, systemName }:
             {r.githubFullName}
             {!r.isActive && ' (inactivo)'}
           </a>
+          {isAdmin && clientId ? (
+            <select
+              aria-label={"Proyecto de " + r.githubFullName}
+              title="Proyecto cuyo expediente trabaja Claude desde este repositorio"
+              style={{ ...smallButton, maxWidth: 220 }}
+              value={r.projectId ?? ''}
+              disabled={linkProject.isPending}
+              onChange={(e) => linkProject.mutate({ id: r.id, projectId: e.target.value ? Number(e.target.value) : null })}
+            >
+              <option value="">Sin proyecto (solo tickets)</option>
+              {(projects.data?.data ?? []).map((p) => (
+                <option key={p.id} value={p.id}>
+                  Expediente: {p.code} · {p.name}
+                </option>
+              ))}
+            </select>
+          ) : null}
           {isAdmin && (
             <>
               <button type="button" style={smallButton} disabled={regenerate.isPending}

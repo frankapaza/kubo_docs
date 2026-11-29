@@ -49,6 +49,6 @@ import {
     DeliverableDocumentController,
     DeliverableTemplatesController,
   ],
-  exports: [ProjectsService, ProjectMembersService, ExpedienteService],
+  exports: [ProjectsService, ProjectMembersService, ExpedienteService, DeliverableDocumentService],
 })
 export class ProjectsModule {}

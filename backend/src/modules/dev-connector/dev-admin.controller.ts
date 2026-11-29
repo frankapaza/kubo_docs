@@ -9,6 +9,7 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Put,
   Query,
   UseGuards,
 } from '@nestjs/common';
@@ -52,6 +53,17 @@ export class DevAdminController {
   @Roles('ADMIN')
   setActive(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateDevRepoDto) {
     return this.repos.setActive(id, dto.isActive);
+  }
+
+  /** Vincula el repo a un proyecto del mismo cliente (expediente por el MCP), o lo desvincula con null. */
+  @Put('dev-repos/:id/project')
+  @Roles('ADMIN')
+  setProject(@Param('id', ParseIntPipe) id: number, @Body('projectId') projectId: unknown) {
+    const value = projectId == null || projectId === '' ? null : Number(projectId);
+    if (value !== null && (!Number.isInteger(value) || value <= 0)) {
+      throw new BadRequestException({ code: 'BAD_INPUT', message: 'projectId debe ser un número o null.' });
+    }
+    return this.repos.setProject(id, value);
   }
 
   /** Borra el repo con sus claves y vínculos: libera el nombre para registrarlo en otra asignación. */

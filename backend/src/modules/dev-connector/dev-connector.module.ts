@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
 import { FixedWindowLimiter } from '../../common/rate-limit/fixed-window-limiter';
+import { ProjectsModule } from '../projects/projects.module';
 import { TicketMessagesModule } from '../ticket-messages/ticket-messages.module';
 import { TicketsModule } from '../tickets/tickets.module';
 import { WorkItemsModule } from '../work-items/work-items.module';
@@ -9,6 +10,8 @@ import { DevAdminController } from './dev-admin.controller';
 import { DevApiController } from './dev-api.controller';
 import { DEV_CONNECTOR_OPTIONS, DevApiService, DevConnectorOptions } from './dev-api.service';
 import { DevConnectorRepository } from './dev-connector.repository';
+import { DevExpedienteController } from './dev-expediente.controller';
+import { DevExpedienteService } from './dev-expediente.service';
 import { DevKeyGuard, DevRateLimiter } from './dev-key.guard';
 import { DevKeysService } from './dev-keys.service';
 import { DevReposService } from './dev-repos.service';
@@ -25,13 +28,15 @@ import { DevRepo } from './entities/dev-repo.entity';
     TicketsModule,
     TicketMessagesModule,
     WorkItemsModule,
+    ProjectsModule,
   ],
-  controllers: [DevAdminController, DevApiController, GithubWebhookController],
+  controllers: [DevAdminController, DevApiController, DevExpedienteController, GithubWebhookController],
   providers: [
     DevConnectorRepository,
     DevKeysService,
     DevReposService,
     DevApiService,
+    DevExpedienteService,
     {
       provide: DEV_CONNECTOR_OPTIONS,
       useFactory: (): DevConnectorOptions => ({

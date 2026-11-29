@@ -9,6 +9,10 @@ export class DevRepo {
   @Column({ name: 'client_system_id', type: 'bigint', unsigned: true })
   clientSystemId!: number;
 
+  /** Proyecto cuyo expediente trabaja Claude desde este repo (migración 050). */
+  @Column({ name: 'project_id', type: 'bigint', unsigned: true, nullable: true })
+  projectId!: number | null;
+
   /** `owner/repo`, siempre en minúsculas. */
   @Column({ name: 'github_full_name', type: 'varchar', length: 140 })
   githubFullName!: string;

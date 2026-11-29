@@ -202,7 +202,8 @@ jobs:
                      046_acta_expediente \
                      047_documentos_minimos \
                      048_calidad_iso \
-                     049_ejemplo_ce_ticket; do
+                     049_ejemplo_ce_ticket \
+                     050_repo_proyecto; do
               echo "--- $m"
               sql_file "backend/sql/migrations/$m.sql"
             done

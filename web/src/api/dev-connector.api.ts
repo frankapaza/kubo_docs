@@ -5,6 +5,8 @@ import { api } from './client';
 export interface DevRepoView {
   id: number;
   clientSystemId: number;
+  /** Proyecto cuyo expediente trabaja Claude desde este repo. */
+  projectId: number | null;
   githubFullName: string;
   githubUrl: string;
   isActive: boolean;
@@ -56,6 +58,8 @@ export const devConnectorApi = {
     api.post<IssuedRepoSecret>('/dev-repos', { clientSystemId, githubFullName }).then((r) => r.data),
   setRepoActive: (id: number, isActive: boolean) =>
     api.patch<DevRepoView>(`/dev-repos/${id}`, { isActive }).then((r) => r.data),
+  setRepoProject: (id: number, projectId: number | null) =>
+    api.put<DevRepoView>(`/dev-repos/${id}/project`, { projectId }).then((r) => r.data),
   removeRepo: (id: number) =>
     api
       .delete<{ githubFullName: string; clavesBorradas: number; vinculosBorrados: number }>(`/dev-repos/${id}`)
