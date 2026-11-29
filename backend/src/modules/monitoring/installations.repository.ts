@@ -56,15 +56,17 @@ export class InstallationsRepository {
     servidor: string,
     appenderVersion: string | null,
     at: Date,
+    clockSkewSeconds: number | null = null,
   ): Promise<void> {
     await this.sources.query(
       `INSERT INTO log_installation_sources
-         (installation_id, aplicativo, servidor, appender_version, first_seen_at, last_seen_at)
-       VALUES (?, ?, ?, ?, ?, ?)
+         (installation_id, aplicativo, servidor, appender_version, clock_skew_seconds, first_seen_at, last_seen_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)
        ON DUPLICATE KEY UPDATE
          appender_version = COALESCE(VALUES(appender_version), appender_version),
+         clock_skew_seconds = COALESCE(VALUES(clock_skew_seconds), clock_skew_seconds),
          last_seen_at = GREATEST(last_seen_at, VALUES(last_seen_at))`,
-      [installationId, aplicativo, servidor, appenderVersion, at, at],
+      [installationId, aplicativo, servidor, appenderVersion, clockSkewSeconds, at, at],
     );
   }
 

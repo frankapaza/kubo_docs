@@ -335,7 +335,7 @@ describe('IngestService', () => {
   it('actualiza el origen (aplicativo, servidor, versión) y last_seen', async () => {
     const { service, installations } = makeService();
     await service.ingest(deCliente(), lote(), AHORA);
-    expect(installations.touchSource).toHaveBeenCalledWith(3, 'Facturador', 'SRV-01', '1.0.0', AHORA);
+    expect(installations.touchSource).toHaveBeenCalledWith(3, 'Facturador', 'SRV-01', '1.0.0', AHORA, expect.anything());
   });
 
   it('un fallo al actualizar el origen no hace fallar el lote', async () => {

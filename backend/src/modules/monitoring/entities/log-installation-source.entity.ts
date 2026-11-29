@@ -22,6 +22,10 @@ export class LogInstallationSource {
   @Column({ name: 'appender_version', type: 'varchar', length: 20, nullable: true })
   appenderVersion!: string | null;
 
+  /** Atraso (+) o adelanto (−) del reloj del servidor en el último lote, en segundos (migración 052). */
+  @Column({ name: 'clock_skew_seconds', type: 'int', nullable: true })
+  clockSkewSeconds!: number | null;
+
   @Column({ name: 'first_seen_at', type: 'datetime', precision: 3 })
   firstSeenAt!: Date;
 

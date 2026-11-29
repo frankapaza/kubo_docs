@@ -39,7 +39,7 @@ export interface InstallationView {
   keyStatus: 'ACTIVA' | 'REVOCADA' | 'SIN_CLAVE';
   keyCreatedAt: string | null;
   lastSeenAt: string | null;
-  sources: Array<{ aplicativo: string; servidor: string; appenderVersion: string | null; lastSeenAt: string }>;
+  sources: Array<{ aplicativo: string; servidor: string; appenderVersion: string | null; lastSeenAt: string; clockSkewSeconds: number | null }>;
 }
 
 /**
@@ -210,8 +210,9 @@ export class InstallationsService {
     servidor: string,
     appenderVersion: string | null,
     at: Date,
+    clockSkewSeconds: number | null = null,
   ): Promise<void> {
-    await this.repo.upsertSource(installationId, aplicativo, servidor, appenderVersion, at);
+    await this.repo.upsertSource(installationId, aplicativo, servidor, appenderVersion, at, clockSkewSeconds);
     await this.repo.touchInstallation(installationId, at);
   }
 
@@ -321,6 +322,7 @@ export class InstallationsService {
       servidor: string;
       appenderVersion: string | null;
       lastSeenAt: Date;
+      clockSkewSeconds?: number | null;
     }>,
     cache: Map<string, Promise<unknown>>,
   ): Promise<InstallationView> {
@@ -359,6 +361,7 @@ export class InstallationsService {
           servidor: s.servidor,
           appenderVersion: s.appenderVersion,
           lastSeenAt: new Date(s.lastSeenAt).toISOString(),
+          clockSkewSeconds: s.clockSkewSeconds == null ? null : Number(s.clockSkewSeconds),
         })),
     };
   }
