@@ -706,6 +706,11 @@ export class Engine {
       return;
     }
     if (this.tracing.has(t.id)) return;
+    // Una a la vez: varias juntas saturan la red de la oficina (y la central ya las entrega de a una).
+    if (this.tracing.size > 0) {
+      this.log.warn(`Medición de ruta ${t.id}: ya hay otra en curso; se deja para después.`);
+      return;
+    }
     this.tracing.add(t.id);
     this.log.info(`Medición de ruta ${t.id} hacia ${t.target} (${t.durationSec} s).`);
     const trace = this.trace;

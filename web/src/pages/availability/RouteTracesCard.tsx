@@ -60,7 +60,7 @@ export default function RouteTracesCard({ serviceId, incidentId, title = 'Ruta h
     if (!serviceId) return;
     setBusy(true);
     try {
-      await routeTracesApi.request(serviceId);
+      await routeTracesApi.request(serviceId, incidentId);
       toast.success('Medición pedida: la sonda de la oficina la toma en unos segundos y tarda unos 5 minutos.');
       await qc.invalidateQueries({ queryKey: key });
     } catch (e) {

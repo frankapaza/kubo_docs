@@ -19,8 +19,9 @@ export class RouteTracesController {
 
   /** «Medir ruta (5 min)»: la sonda de la oficina la toma en su próximo sync. */
   @Post('services/:id/route-traces')
-  request(@CurrentUser() user: AuthUser, @Param('id', ParseIntPipe) id: number) {
-    return this.traces.requestManual(id, user.id);
+  request(@CurrentUser() user: AuthUser, @Param('id', ParseIntPipe) id: number, @Body('incidentId') incidentId?: unknown) {
+    const inc = Number(incidentId);
+    return this.traces.requestManual(id, user.id, new Date(), Number.isInteger(inc) && inc > 0 ? inc : null);
   }
 
   @Get('incidents/:id/route-traces')

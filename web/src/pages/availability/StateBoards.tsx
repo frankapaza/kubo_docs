@@ -178,10 +178,7 @@ export default function StateBoards({ rows, clientName, cooling, onCheck }: Stat
                 </div>
                 <span style={{ display: 'flex', gap: 6 }}>
                   {routeBtn(r.serviceId, r.serviceName)}
-                  <span style={{ display: 'flex', gap: 6 }}>
-                    {routeBtn(r.serviceId, r.serviceName)}
-                    {checkBtn(r.serviceId)}
-                  </span>
+                  {checkBtn(r.serviceId)}
                 </span>
               </div>
             ))}
@@ -218,7 +215,10 @@ export default function StateBoards({ rows, clientName, cooling, onCheck }: Stat
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <Link to={`/monitoreo/servidores/${r.serverId}`} style={{ fontSize: 12 }} className="text-blue-700 hover:underline">Ver historial por hora</Link>
-                  {checkBtn(r.serviceId)}
+                  <span style={{ display: 'flex', gap: 6 }}>
+                    {routeBtn(r.serviceId, r.serviceName ?? r.serverName)}
+                    {checkBtn(r.serviceId)}
+                  </span>
                 </div>
               </div>
             ))}

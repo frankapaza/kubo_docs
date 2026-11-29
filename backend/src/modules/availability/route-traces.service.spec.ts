@@ -3,12 +3,15 @@ import { FindOperator } from 'typeorm';
 import { MonitorProbe } from './entities/monitor-probe.entity';
 import { MonitorRouteTrace } from './entities/monitor-route-trace.entity';
 import { MonitorService } from './entities/monitor-service.entity';
-import { ROUTE_TRACE_SECONDS, RouteTracesService, requestIncidentTrace, sanitizeHops, traceTargetOf } from './route-traces.service';
+import { ROUTE_TRACE_SECONDS, RouteTracesService, engineSupportsTraces, sanitizeHops, traceTargetOf } from './route-traces.service';
 
 function matches(value: unknown, cond: unknown): boolean {
   if (cond instanceof FindOperator) {
     if (cond.type === 'in') return (cond.value as unknown[]).some((x) => matches(value, x));
-    if (cond.type === 'lessThan') return (value as Date).getTime() < (cond.value as Date).getTime();
+    if (cond.type === 'lessThan') return value != null && (value as Date).getTime() < (cond.value as Date).getTime();
+    if (cond.type === 'moreThan') return value != null && (value as Date).getTime() > (cond.value as Date).getTime();
+    if (cond.type === 'isNull') return value == null;
+    if (cond.type === 'not') return !matches(value, (cond as any).child ?? cond.value);
     throw new Error('operador no simulado: ' + cond.type);
   }
   return typeof cond === 'number' || typeof value === 'number' ? Number(value) === Number(cond) : value === cond;
@@ -16,7 +19,8 @@ function matches(value: unknown, cond: unknown): boolean {
 
 function repo(rows: any[]) {
   let seq = rows.length;
-  const where = (w: any = {}) => rows.filter((r) => Object.entries(w).every(([k, c]) => matches(r[k], c)));
+  const one = (w: any) => rows.filter((r) => Object.entries(w).every(([k, c]) => matches(r[k], c)));
+  const where = (w: any = {}) => (Array.isArray(w) ? rows.filter((r) => w.some((x: any) => one(x).includes(r))) : one(w));
   return {
     rows,
     find: jest.fn(async (o: any = {}) => where(o.where).slice(0, o.take ?? 1e9)),
@@ -48,10 +52,11 @@ const HOPS = [
 function make() {
   const traces = repo([]);
   const services = repo([{ id: 5, target: 'https://vmi2571371.contaboserver.net/api' }]);
-  const probes = repo([{ id: 1, code: 'oficina-01', kind: 'OFFICE' }]);
+  const probes = repo([{ id: 1, code: 'oficina-01', kind: 'OFFICE', version: 'engine-0.2.0' }]);
+  const incidents = repo([]);
   const evidence = { upload: jest.fn(async () => ({ id: 77 })) };
-  const svc = new RouteTracesService(traces as any, services as any, probes as any, evidence as any);
-  return { svc, traces, services, probes, evidence };
+  const svc = new RouteTracesService(traces as any, services as any, probes as any, incidents as any, evidence as any);
+  return { svc, traces, services, probes, incidents, evidence };
 }
 
 describe('traceTargetOf / sanitizeHops', () => {
@@ -123,7 +128,7 @@ describe('RouteTracesService', () => {
     await t.svc.requestManual(5, 9, old);
     const later = new Date(old.getTime() + 25 * 60_000);
     const list = await t.svc.listForService(5, later);
-    expect(list[0]).toMatchObject({ status: 'FALLIDO', error: expect.stringMatching(/no devolvió el resultado/) });
+    expect(list[0]).toMatchObject({ status: 'FALLIDO', error: expect.stringMatching(/no tomó el pedido/) });
     await expect(t.svc.requestManual(5, 9, later)).resolves.toMatchObject({ status: 'PENDIENTE' });
   });
 
@@ -140,30 +145,68 @@ describe('RouteTracesService', () => {
   });
 });
 
-describe('requestIncidentTrace', () => {
-  const manager = (rows: { traces: any[]; probes: any[]; services: any[] }) => {
-    const map = new Map<unknown, ReturnType<typeof repo>>([
-      [MonitorRouteTrace, repo(rows.traces)],
-      [MonitorProbe, repo(rows.probes)],
-      [MonitorService, repo(rows.services)],
-    ]);
-    return { getRepository: (e: unknown) => map.get(e) } as any;
-  };
-
-  it('pide una medición automática al abrirse el incidente de un servicio', async () => {
-    const rows = { traces: [] as any[], probes: [{ id: 1, kind: 'OFFICE' }], services: [{ id: 5, target: 'db.cliente.pe' }] };
-    await requestIncidentTrace(manager(rows), 300, 5, new Date());
-    expect(rows.traces).toEqual([expect.objectContaining({ incidentId: 300, serviceId: 5, trigger: 'INCIDENT', target: 'db.cliente.pe', status: 'PENDIENTE' })]);
+describe('RouteTracesService · revisión', () => {
+  it('solo un motor 0.2.0 o posterior recibe mediciones (uno anterior las ignoraría)', () => {
+    expect(engineSupportsTraces('engine-0.2.0')).toBe(true);
+    expect(engineSupportsTraces('engine-1.0.0')).toBe(true);
+    expect(engineSupportsTraces('engine-0.1.9')).toBe(false);
+    expect(engineSupportsTraces(null)).toBe(false);
   });
 
-  it('no pide si ya hay una en curso, si no hay sonda de oficina o si el incidente no es de un servicio; nunca lanza', async () => {
-    const busy = { traces: [{ id: 1, serviceId: 5, status: 'EN_CURSO' }], probes: [{ id: 1, kind: 'OFFICE' }], services: [{ id: 5, target: 'x' }] };
-    await requestIncidentTrace(manager(busy), 301, 5, new Date());
-    expect(busy.traces).toHaveLength(1);
-    const noOffice = { traces: [] as any[], probes: [{ id: 2, kind: 'DATACENTER' }], services: [{ id: 5, target: 'x' }] };
-    await requestIncidentTrace(manager(noOffice), 302, 5, new Date());
-    expect(noOffice.traces).toHaveLength(0);
-    await expect(requestIncidentTrace({ getRepository: () => undefined } as any, 303, 5, new Date())).resolves.toBeUndefined();
-    await expect(requestIncidentTrace(manager(noOffice), 304, null, new Date())).resolves.toBeUndefined();
+  it('a la sonda se le entrega de a UNA; la siguiente, cuando termina la anterior; nada a un motor viejo', async () => {
+    const t = make();
+    t.services.rows.push({ id: 6, target: 'db.cliente.pe' });
+    const a = await t.svc.requestManual(5, 9);
+    const b = await t.svc.requestManual(6, 9);
+    const probe = t.probes.rows[0] as MonitorProbe;
+    expect(await t.svc.take({ ...probe, version: 'engine-0.1.0' } as MonitorProbe)).toEqual([]);
+    expect((await t.svc.take(probe)).map((x) => x.id)).toEqual([a.id]);
+    expect(await t.svc.take(probe)).toEqual([]);
+    await t.svc.accept(probe, a.id, { hops: HOPS });
+    expect((await t.svc.take(probe)).map((x) => x.id)).toEqual([b.id]);
+  });
+
+  it('vencimiento: un pedido no tomado en 10 min falla; uno en curso se cuenta desde que la sonda lo tomó', async () => {
+    const t = make();
+    const t0 = new Date('2026-11-29T10:00:00Z');
+    const { id } = await t.svc.requestManual(5, 9, t0);
+    const probe = t.probes.rows[0] as MonitorProbe;
+    // La sonda vuelve a los 9 min y la toma: no está vencida.
+    await t.svc.take(probe, new Date(t0.getTime() + 9 * 60_000));
+    // A los 25 min del pedido (16 de tomada) sigue en curso y el resultado se acepta.
+    expect((await t.svc.listForService(5, new Date(t0.getTime() + 25 * 60_000)))[0].status).toBe('EN_CURSO');
+    await t.svc.accept(probe, id, { hops: HOPS });
+    expect((await t.svc.detail(id)).status).toBe('LISTO');
+    const other = await t.svc.requestManual(5, 9, t0);
+    expect((await t.svc.listForService(5, new Date(t0.getTime() + 11 * 60_000))).find((x) => x.id === other.id)).toMatchObject({ status: 'FALLIDO', error: expect.stringMatching(/no tomó el pedido/) });
+  });
+
+  it('cada minuto pide una medición por destino para los incidentes nuevos de caída o ruta (no lentitud)', async () => {
+    const t = make();
+    const now = new Date('2026-11-29T10:00:00Z');
+    t.services.rows.push({ id: 6, target: 'https://vmi2571371.contaboserver.net/otra' }, { id: 7, target: 'db.cliente.pe' }, { id: 8, target: 'lento.cliente.pe' });
+    t.incidents.rows.push(
+      { id: 100, serviceId: 5, kind: 'DOWN', recoveredAt: null, confirmedAt: new Date(now.getTime() - 60_000) },
+      { id: 101, serviceId: 6, kind: 'DOWN', recoveredAt: null, confirmedAt: new Date(now.getTime() - 60_000) },
+      { id: 102, serviceId: 7, kind: 'ROUTE', recoveredAt: null, confirmedAt: new Date(now.getTime() - 60_000) },
+      { id: 103, serviceId: 8, kind: 'DEGRADED', recoveredAt: null, confirmedAt: new Date(now.getTime() - 60_000) },
+      { id: 104, serviceId: null, kind: 'DOWN', recoveredAt: null, confirmedAt: new Date(now.getTime() - 60_000) },
+    );
+    expect(await t.svc.requestForNewIncidents(now)).toBe(2);
+    expect(t.traces.rows.map((r) => [r.incidentId, r.target])).toEqual([
+      [100, 'vmi2571371.contaboserver.net'],
+      [102, 'db.cliente.pe'],
+    ]);
+    // Al minuto siguiente no se repite.
+    expect(await t.svc.requestForNewIncidents(new Date(now.getTime() + 60_000))).toBe(0);
+  });
+
+  it('pedida desde un incidente queda ligada a él (y su lista incluye las de su servicio durante la caída)', async () => {
+    const t = make();
+    t.incidents.rows.push({ id: 300, serviceId: 5, kind: 'DOWN', recoveredAt: null, firstFailureAt: new Date(Date.now() - 600_000), confirmedAt: new Date() });
+    const r = await t.svc.requestManual(5, 9, new Date(), 300);
+    expect(r.incidentId).toBe(300);
+    t.traces.rows.push({ id: 90, probeId: 1, serviceId: 5, incidentId: null, trigger: 'MANUAL', target: 'x', durationSec: 300, status: 'LISTO', requestedAt: new Date(), hops: [] });
+    expect((await t.svc.listForIncident(300)).map((x) => x.id).sort()).toEqual([r.id, 90].sort());
   });
 });

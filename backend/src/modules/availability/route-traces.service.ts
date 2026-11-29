@@ -1,17 +1,38 @@
 import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Cron, CronExpression } from '@nestjs/schedule';
 import { InjectRepository } from '@nestjs/typeorm';
-import { EntityManager, In, LessThan, Repository } from 'typeorm';
+import { In, IsNull, LessThan, MoreThan, Not, Repository } from 'typeorm';
 
 import { AvailabilityEvidenceService } from './availability-evidence.service';
 import { formatWinMtr, fmtLima } from './domain/route-trace-format';
+import { MonitorIncident } from './entities/monitor-incident.entity';
 import { MonitorProbe } from './entities/monitor-probe.entity';
 import { MonitorRouteTrace, RouteTraceStatus, StoredRouteHop } from './entities/monitor-route-trace.entity';
 import { MonitorService } from './entities/monitor-service.entity';
 
 /** 5 minutos: ~300 envíos por salto, como el WinMTR que piden los proveedores. */
 export const ROUTE_TRACE_SECONDS = 300;
-/** Si la sonda no devuelve el resultado en este margen tras la duración, se da por fallida. */
+/** Margen tras la duración para que la sonda devuelva el resultado (tracert + envío + reintentos). */
 const STALE_MARGIN_MS = 15 * 60_000;
+/** Un pedido que la sonda no toma en este tiempo ya no es evidencia del momento: se da por fallido. */
+const PENDING_TTL_MS = 10 * 60_000;
+/** Ventana para pedir la medición automática de un incidente recién abierto. */
+const AUTO_WINDOW_MS = 10 * 60_000;
+/** Una medición reciente al mismo destino sirve: no se repite dentro de esta ventana. */
+const SAME_TARGET_WINDOW_MS = 30 * 60_000;
+/** Primera versión del motor de oficina que sabe medir rutas. */
+export const MIN_ENGINE_FOR_TRACES = [0, 2, 0] as const;
+
+/** ¿El motor (`engine-x.y.z`) sabe medir rutas? Uno anterior ignora el pedido: no se le entrega. */
+export function engineSupportsTraces(version: string | null | undefined): boolean {
+  const m = /(\d+)\.(\d+)\.(\d+)/.exec(String(version ?? ''));
+  if (!m) return false;
+  const v = [Number(m[1]), Number(m[2]), Number(m[3])];
+  for (let i = 0; i < 3; i++) {
+    if (v[i] !== MIN_ENGINE_FOR_TRACES[i]) return v[i] > MIN_ENGINE_FOR_TRACES[i];
+  }
+  return true;
+}
 const MAX_HOPS = 30;
 
 export interface RouteTraceSummary {
@@ -90,38 +111,6 @@ export function sanitizeHops(raw: unknown): StoredRouteHop[] {
 }
 
 /**
- * Pide una medición automática para un incidente nuevo, dentro de la misma
- * transacción que lo abre. Nunca impide abrir el incidente: si algo falla, se
- * registra y sigue. Sin sonda de oficina o con otra medición en curso para el
- * servicio, no pide nada.
- */
-export async function requestIncidentTrace(m: EntityManager, incidentId: number, serviceId: number | null | undefined, now: Date): Promise<void> {
-  if (!serviceId) return;
-  try {
-    const repo = m.getRepository(MonitorRouteTrace);
-    const office = await m.getRepository(MonitorProbe).findOne({ where: { kind: 'OFFICE' }, order: { id: 'ASC' } });
-    if (!office) return;
-    const service = await m.getRepository(MonitorService).findOne({ where: { id: serviceId } });
-    if (!service) return;
-    const busy = await repo.count({ where: { serviceId, status: In(['PENDIENTE', 'EN_CURSO']) } });
-    if (busy) return;
-    await repo.insert({
-      probeId: Number(office.id),
-      serviceId,
-      incidentId,
-      trigger: 'INCIDENT',
-      target: traceTargetOf(service).slice(0, 500),
-      durationSec: ROUTE_TRACE_SECONDS,
-      status: 'PENDIENTE',
-      requestedBy: null,
-      requestedAt: now,
-    });
-  } catch (e) {
-    new Logger('RouteTraces').warn(`No se pudo pedir la medición de ruta del incidente ${incidentId}: ${(e as Error).message}`);
-  }
-}
-
-/**
  * Mediciones de ruta tipo WinMTR desde la sonda de la oficina: pedido manual
  * o automático (al abrirse un incidente), entrega a la sonda en el `sync`,
  * resultado, y el texto para el proveedor.
@@ -134,10 +123,63 @@ export class RouteTracesService {
     @InjectRepository(MonitorRouteTrace) private readonly traces: Repository<MonitorRouteTrace>,
     @InjectRepository(MonitorService) private readonly services: Repository<MonitorService>,
     @InjectRepository(MonitorProbe) private readonly probes: Repository<MonitorProbe>,
+    @InjectRepository(MonitorIncident) private readonly incidents: Repository<MonitorIncident>,
     private readonly evidence: AvailabilityEvidenceService,
   ) {}
 
-  async requestManual(serviceId: number, userId: number, now = new Date()): Promise<RouteTraceSummary> {
+  /**
+   * Cada minuto: los incidentes recién abiertos (caída o ruta; la lentitud no)
+   * piden una medición desde la oficina, una por destino. Fuera de la
+   * transacción del incidente: si algo falla aquí, el incidente no se entera.
+   */
+  @Cron(CronExpression.EVERY_MINUTE, { waitForCompletion: true })
+  async requestForNewIncidents(now = new Date()): Promise<number> {
+    try {
+      const office = await this.probes.findOne({ where: { kind: 'OFFICE' }, order: { id: 'ASC' } });
+      if (!office) return 0;
+      const fresh = await this.incidents.find({
+        where: { recoveredAt: IsNull(), serviceId: Not(IsNull()), kind: In(['DOWN', 'ROUTE']), confirmedAt: MoreThan(new Date(now.getTime() - AUTO_WINDOW_MS)) },
+        order: { id: 'ASC' },
+        take: 50,
+      });
+      if (!fresh.length) return 0;
+      const already = await this.traces.find({ where: { incidentId: In(fresh.map((i) => i.id)) }, select: { id: true, incidentId: true } });
+      const done = new Set(already.map((t) => Number(t.incidentId)));
+      const recent = await this.traces.find({
+        where: { probeId: Number(office.id), requestedAt: MoreThan(new Date(now.getTime() - SAME_TARGET_WINDOW_MS)), status: Not('FALLIDO') },
+        select: { id: true, target: true },
+      });
+      const targets = new Set(recent.map((t) => t.target));
+      let created = 0;
+      for (const inc of fresh) {
+        if (done.has(Number(inc.id))) continue;
+        const service = await this.services.findOne({ where: { id: Number(inc.serviceId) } });
+        if (!service) continue;
+        const target = traceTargetOf(service).slice(0, 500);
+        // Una caída de servidor abre un incidente por servicio, todos al mismo host: una sola medición.
+        if (!target || targets.has(target)) continue;
+        targets.add(target);
+        await this.traces.insert({
+          probeId: Number(office.id),
+          serviceId: Number(inc.serviceId),
+          incidentId: Number(inc.id),
+          trigger: 'INCIDENT',
+          target,
+          durationSec: ROUTE_TRACE_SECONDS,
+          status: 'PENDIENTE',
+          requestedBy: null,
+          requestedAt: now,
+        });
+        created++;
+      }
+      return created;
+    } catch (e) {
+      this.logger.warn(`No se pudieron pedir las mediciones de ruta de los incidentes nuevos: ${(e as Error).message}`);
+      return 0;
+    }
+  }
+
+  async requestManual(serviceId: number, userId: number, now = new Date(), incidentId: number | null = null): Promise<RouteTraceSummary> {
     const service = await this.services.findOne({ where: { id: serviceId } });
     if (!service) throw new NotFoundException({ code: 'NOT_FOUND', message: 'Servicio no encontrado.' });
     const office = await this.probes.findOne({ where: { kind: 'OFFICE' }, order: { id: 'ASC' } });
@@ -153,7 +195,8 @@ export class RouteTracesService {
       this.traces.create({
         probeId: Number(office.id),
         serviceId,
-        incidentId: null,
+        // Pedida desde un incidente: el resultado queda también como su evidencia.
+        incidentId,
         trigger: 'MANUAL',
         target: target.slice(0, 500),
         durationSec: ROUTE_TRACE_SECONDS,
@@ -165,16 +208,20 @@ export class RouteTracesService {
     return this.summary(saved);
   }
 
-  /** Lo pendiente de la sonda, marcado EN_CURSO: cada medición sale una sola vez. */
+  /**
+   * Lo siguiente que debe medir la sonda, marcado EN_CURSO: de a UNA por vez
+   * (varias mediciones juntas saturan la red de la oficina y la propia
+   * evidencia), y solo a un motor que sabe medir rutas.
+   */
   async take(probe: MonitorProbe, now = new Date()): Promise<{ id: number; target: string; durationSec: number }[]> {
+    if (!engineSupportsTraces(probe.version)) return [];
+    await this.expireStale(now);
     const probeId = Number(probe.id);
-    const pending = await this.traces.find({ where: { probeId, status: 'PENDIENTE' }, order: { id: 'ASC' }, take: 5 });
-    const out: { id: number; target: string; durationSec: number }[] = [];
-    for (const t of pending) {
-      const res = await this.traces.update({ id: t.id, status: 'PENDIENTE' }, { status: 'EN_CURSO', takenAt: now });
-      if (res.affected) out.push({ id: Number(t.id), target: t.target, durationSec: Number(t.durationSec) });
-    }
-    return out;
+    if (await this.traces.count({ where: { probeId, status: 'EN_CURSO' } })) return [];
+    const next = await this.traces.findOne({ where: { probeId, status: 'PENDIENTE' }, order: { id: 'ASC' } });
+    if (!next) return [];
+    const res = await this.traces.update({ id: next.id, status: 'PENDIENTE' }, { status: 'EN_CURSO', takenAt: now });
+    return res.affected ? [{ id: Number(next.id), target: next.target, durationSec: Number(next.durationSec) }] : [];
   }
 
   /** Resultado de la sonda. Solo la sonda a la que se entregó y solo una vez. */
@@ -207,9 +254,13 @@ export class RouteTracesService {
     return rows.map((r) => this.summary(r));
   }
 
+  /** Del incidente: las suyas y las de su servicio desde que empezó (pedidas a mano durante la caída). */
   async listForIncident(incidentId: number, now = new Date()): Promise<RouteTraceSummary[]> {
     await this.expireStale(now);
-    const rows = await this.traces.find({ where: { incidentId }, order: { id: 'DESC' }, take: 20 });
+    const inc = await this.incidents.findOne({ where: { id: incidentId } });
+    const where: object[] = [{ incidentId }];
+    if (inc?.serviceId) where.push({ serviceId: Number(inc.serviceId), requestedAt: MoreThan(new Date(inc.firstFailureAt.getTime() - 60_000)) });
+    const rows = await this.traces.find({ where: where as never, order: { id: 'DESC' }, take: 20 });
     return rows.map((r) => this.summary(r));
   }
 
@@ -230,12 +281,18 @@ export class RouteTracesService {
     };
   }
 
-  /** La sonda no devolvió nada a tiempo (se reinició, perdió la red): se da por fallida. */
+  /**
+   * Pedidos vencidos: uno que la sonda no tomó en 10 min ya no mide el
+   * momento del problema; uno en curso se cuenta desde que la sonda lo tomó.
+   */
   private async expireStale(now: Date): Promise<void> {
-    const limit = new Date(now.getTime() - (ROUTE_TRACE_SECONDS * 1000 + STALE_MARGIN_MS));
     await this.traces.update(
-      { status: In(['PENDIENTE', 'EN_CURSO']), requestedAt: LessThan(limit) },
-      { status: 'FALLIDO', error: 'La sonda de la oficina no devolvió el resultado a tiempo (¿apagada o sin red?).', finishedAt: now },
+      { status: 'PENDIENTE', requestedAt: LessThan(new Date(now.getTime() - PENDING_TTL_MS)) },
+      { status: 'FALLIDO', error: 'La sonda de la oficina no tomó el pedido en 10 minutos (¿apagada, sin red o con un motor anterior?).', finishedAt: now },
+    );
+    await this.traces.update(
+      { status: 'EN_CURSO', takenAt: LessThan(new Date(now.getTime() - (ROUTE_TRACE_SECONDS * 1000 + STALE_MARGIN_MS))) },
+      { status: 'FALLIDO', error: 'La sonda de la oficina no devolvió el resultado a tiempo (¿se apagó o perdió la red?).', finishedAt: now },
     );
   }
 

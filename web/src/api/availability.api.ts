@@ -416,7 +416,8 @@ export interface RouteTraceDetail extends RouteTraceSummary {
 export const routeTracesApi = {
   forService: (serviceId: number) => api.get<RouteTraceSummary[]>(`/availability/services/${serviceId}/route-traces`).then((r) => r.data),
   forIncident: (incidentId: number) => api.get<RouteTraceSummary[]>(`/availability/incidents/${incidentId}/route-traces`).then((r) => r.data),
-  request: (serviceId: number) => api.post<RouteTraceSummary>(`/availability/services/${serviceId}/route-traces`).then((r) => r.data),
+  request: (serviceId: number, incidentId?: number) =>
+    api.post<RouteTraceSummary>(`/availability/services/${serviceId}/route-traces`, incidentId ? { incidentId } : {}).then((r) => r.data),
   detail: (id: number) => api.get<RouteTraceDetail>(`/availability/route-traces/${id}`).then((r) => r.data),
 };
 
