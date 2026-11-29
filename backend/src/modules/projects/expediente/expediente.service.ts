@@ -483,7 +483,12 @@ export class ExpedienteService {
   }
 
   /** El PDF del documento en línea (carátula, historial, índice, secciones, figuras y anexos). */
-  async renderDocumentPdf(project: Project, deliverableId: number): Promise<{ buffer: Buffer; filename: string }> {
+  async renderDocumentPdf(
+    project: Project,
+    deliverableId: number,
+    /** Para quien firma por enlace: sin las firmas (y documentos) de otras personas ni las notas internas del historial. */
+    opts: { forExternalSigner?: boolean } = {},
+  ): Promise<{ buffer: Buffer; filename: string }> {
     const doc = await this.loadDocument(project, deliverableId);
     if (!doc.sections) {
       throw new NotFoundException({ code: 'NOT_FOUND', message: 'Este entregable todavía no tiene un documento redactado.' });
@@ -499,7 +504,7 @@ export class ExpedienteService {
       project.clientId ? this.clients.findOne({ where: { id: project.clientId } }) : Promise.resolve(null),
     ]);
     const row = await this.deliverables.findOne({ where: { id: d.id } });
-    const signed = this.signatures && row ? await signaturesForPdf(this.signatures, row) : [];
+    const signed = this.signatures && row && !opts.forExternalSigner ? await signaturesForPdf(this.signatures, row) : [];
     const buffer = await this.pdf.render({
       title: d.name,
       nomenclature: d.nomenclature,
@@ -509,7 +514,9 @@ export class ExpedienteService {
       projectCode: project.code,
       clientName: client?.razonSocial ?? null,
       sections: doc.sections,
-      history: history.filter((h) => ['E', 'R', 'A', 'F'].includes(h.action)),
+      history: history
+        .filter((h) => ['E', 'R', 'A', 'F'].includes(h.action))
+        .map((h) => (opts.forExternalSigner ? { ...h, note: null } : h)),
       attachments: images.map((a) => ({ sectionKey: a.sectionKey, place: a.place, caption: a.caption, image: a.image })),
       signatures: signed,
     });

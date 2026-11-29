@@ -40,6 +40,7 @@ function make(deliverable: Record<string, unknown> = {}) {
   const project = { id: 3, code: 'CE-TICKET', name: 'Tickets' };
   const expediente = {
     deliverableOf: jest.fn(async () => d),
+    loadDocument: jest.fn(async () => ({ deliverable: { current: 'DOCUMENT' }, sections: [{ key: 'a' }] })),
     renderDocumentPdf: jest.fn(async () => ({ buffer: Buffer.from('%PDF'), filename: 'x.pdf' })),
   };
   const email = { send: jest.fn(async () => undefined) };
@@ -116,5 +117,23 @@ describe('DeliverableSignaturesService', () => {
     await expect(t.svc.cancel({} as never, 7, 1)).rejects.toMatchObject({ status: 409 });
     const r = await t.svc.cancel({} as never, 7, 2);
     expect(r.signatures).toHaveLength(1);
+  });
+});
+
+describe('DeliverableSignaturesService · revisión', () => {
+  it('solo se firma el documento redactado en la plataforma (no un archivo subido después)', async () => {
+    const t = make();
+    (t as any).svc['expediente'].loadDocument = jest.fn(async () => ({ deliverable: { current: 'FILE' }, sections: [{ key: 'a' }] }));
+    await expect(t.svc.signInPerson({} as never, 7, { signerName: 'A', signaturePng: PNG }, 9)).rejects.toMatchObject({ status: 409 });
+    (t as any).svc['expediente'].loadDocument = jest.fn(async () => ({ deliverable: { current: 'DOCUMENT' }, sections: null }));
+    await expect(t.svc.signInPerson({} as never, 7, { signerName: 'A', signaturePng: PNG }, 9)).rejects.toMatchObject({ status: 409 });
+  });
+
+  it('el PDF del enlace público no muestra las firmas ni las notas internas de otros', async () => {
+    const t = make();
+    await t.svc.requestRemote({} as never, 7, { signerName: 'X', signerEmail: 'x@y.pe' }, 9);
+    const tk = token(t);
+    await t.svc.pdfByToken(tk);
+    expect((t as any).svc['expediente'].renderDocumentPdf).toHaveBeenCalledWith(expect.anything(), 7, { forExternalSigner: true });
   });
 });

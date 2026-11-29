@@ -57,7 +57,9 @@ export class HttpExceptionFilter implements ExceptionFilter {
     };
 
     if (status >= 500) {
-      this.logger.error(`${req.method} ${req.url} → ${status}`, exception as Error);
+      // Los enlaces de firma llevan un token vigente en la ruta: no queda en los registros.
+      const safeUrl = String(req.url).replace(/\/(acta-sign|deliverable-sign)\/[^/?#]+/g, '/$1/***');
+      this.logger.error(`${req.method} ${safeUrl} → ${status}`, exception as Error);
     }
 
     res.status(status).json(body);

@@ -179,7 +179,7 @@ export class DeliverableSignaturesService {
 
   async pdfByToken(token: string) {
     const { d, project } = await this.byToken(token);
-    return this.expediente.renderDocumentPdf(project, Number(d.id));
+    return this.expediente.renderDocumentPdf(project, Number(d.id), { forExternalSigner: true });
   }
 
   async signByToken(token: string, input: { signaturePng?: string; signerDocument?: string }, ip: string | null) {
@@ -188,7 +188,7 @@ export class DeliverableSignaturesService {
     const signedAt = new Date();
     // Solo si el enlace sigue sin usar: dos envíos a la vez no firman dos veces.
     const res = await this.repo.update(
-      { id: row.id, signedAt: IsNull() },
+      { id: row.id, signedAt: IsNull(), versionMajor: d.versionMajor, versionMinor: d.versionMinor },
       {
         signaturePng: png,
         signerDocument: text(input.signerDocument, 40) || null,
@@ -217,7 +217,19 @@ export class DeliverableSignaturesService {
     if (d.status !== 'APROBADO') {
       throw new ConflictException({ code: 'INVALID_STATE', message: 'Las firmas se recogen cuando el documento está aprobado.' });
     }
+    await this.assertOnlineDocument(project, Number(d.id));
     return d;
+  }
+
+  /** Se firma el documento redactado en la plataforma (el que lleva el PDF), no un archivo subido después. */
+  private async assertOnlineDocument(project: Project, deliverableId: number) {
+    const doc = await this.expediente.loadDocument(project, deliverableId);
+    if (!doc.sections || doc.deliverable.current !== 'DOCUMENT') {
+      throw new ConflictException({
+        code: 'INVALID_STATE',
+        message: 'Las firmas se registran sobre el documento redactado en la plataforma; lo vigente es un archivo subido. Redáctalo en el editor o márcalo firmado con el archivo.',
+      });
+    }
   }
 
   private async byToken(token: string) {
@@ -233,6 +245,11 @@ export class DeliverableSignaturesService {
     }
     const project = await this.projects.findOne({ where: { id: d.projectId } });
     if (!project) throw new NotFoundException({ code: 'NOT_FOUND', message: 'El enlace no es válido o ya se usó.' });
+    try {
+      await this.assertOnlineDocument(project, Number(d.id));
+    } catch {
+      throw new GoneException({ code: 'GONE', message: 'El documento cambió desde que se envió el enlace. Pida a Kubo que le envíe uno nuevo.' });
+    }
     return { row, d, project };
   }
 
