@@ -36,7 +36,7 @@ describe('AgentSilenceWatch', () => {
     expect(email.send).toHaveBeenCalledTimes(1);
     const arg = email.send.mock.calls[0][0];
     expect(arg.to).toEqual(['a@k.com']);
-    expect(arg.subject).toBe('[KUBO Monitoreo] El agente de srv-app no reporta');
+    expect(arg.subject).toBe('[Kubo Monitoreo] El agente de srv-app no reporta');
     expect(arg.html).toContain('https://app.kubo.test/monitoreo/servidores?serverId=10');
     expect(repo.update).toHaveBeenCalledWith({ id: 10, agentSilenceAlertedAt: expect.anything() }, { agentSilenceAlertedAt: NOW });
   });
@@ -65,7 +65,7 @@ describe('AgentSilenceWatch', () => {
     const s = silent({ agentLastSeenAt: new Date(NOW.getTime() - 5000), agentSilenceAlertedAt: new Date(NOW.getTime() - 60_000) });
     const { watch, repo, email } = make({ servers: [s] });
     await watch.check(NOW);
-    expect(email.send.mock.calls[0][0].subject).toBe('[KUBO Monitoreo] El agente de srv-app volvió a reportar');
+    expect(email.send.mock.calls[0][0].subject).toBe('[Kubo Monitoreo] El agente de srv-app volvió a reportar');
     expect(repo.update).toHaveBeenCalledWith(expect.anything(), { agentSilenceAlertedAt: null });
   });
 
@@ -111,7 +111,7 @@ describe('AgentSilenceWatch', () => {
       expect(repo.update).not.toHaveBeenCalled();
       maintenance.find.mockResolvedValue([]);
       await watch.check(new Date(NOW.getTime() + 31 * 60_000));
-      expect(email.send.mock.calls[0][0].subject).toBe('[KUBO Monitoreo] El agente de srv-app no reporta');
+      expect(email.send.mock.calls[0][0].subject).toBe('[Kubo Monitoreo] El agente de srv-app no reporta');
     });
 
     it('una ventana de un servicio o de otro servidor no silencia el aviso', async () => {
@@ -124,7 +124,7 @@ describe('AgentSilenceWatch', () => {
       const back = { agentLastSeenAt: new Date(NOW.getTime() - 5000) };
       const sent = make({ servers: [silent({ ...back, agentSilenceAlertedAt: new Date(NOW.getTime() - 40 * 60_000) })], maintenance: [win()] });
       await sent.watch.check(NOW);
-      expect(sent.email.send.mock.calls[0][0].subject).toBe('[KUBO Monitoreo] El agente de srv-app volvió a reportar');
+      expect(sent.email.send.mock.calls[0][0].subject).toBe('[Kubo Monitoreo] El agente de srv-app volvió a reportar');
       const muted = make({ servers: [silent()], maintenance: [win()] });
       await muted.watch.check(NOW);
       const server = silent(back);

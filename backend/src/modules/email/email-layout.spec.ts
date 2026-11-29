@@ -9,7 +9,8 @@ describe('wrapEmailLayout: marco común de los correos', () => {
     expect(html).toContain('alt="KUBO"');
     expect(html).toContain('#053777');
     expect(html).toContain('<p>Hola Ana:</p>');
-    expect(html).toContain('Kubo Soluciones Tecnológicas · kuboti.com · Este correo es automático.');
+    expect(html).toContain('Kubo Soluciones Tecnológicas · kuboti.com');
+    expect(html).not.toContain('Este correo es automático');
     expect(html).toContain('max-width:600px');
   });
 

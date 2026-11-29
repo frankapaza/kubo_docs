@@ -71,7 +71,7 @@ export default function ExpedientePage() {
     mutationFn: (w: WorkType) => expedienteApi.setWorkType(projectId, w),
     onSuccess: (exp) => {
       qc.setQueryData(key, exp);
-      toast.success(`Expediente de ${exp.project.workTypeLabel?.toLowerCase()} listo.`);
+      toast.success(`Expediente armado para «${exp.project.workTypeLabel ?? 'el proyecto'}».`);
     },
     onError: (e) => toast.error(errorText(e, 'No se pudo guardar el tipo de trabajo.')),
   });
@@ -247,7 +247,7 @@ export default function ExpedientePage() {
                                 <div className="text-sm font-medium text-slate-900 truncate">
                                   {d.name}
                                   {d.requirement === 'O' && d.status !== 'NO_APLICA' && (
-                                    <span className="ml-1.5 text-[10px] font-semibold text-red-600 align-middle">OBLIGATORIO</span>
+                                    <span className="ml-1.5 text-[10px] font-semibold text-red-600 align-middle">Obligatorio</span>
                                   )}
                                 </div>
                                 <div className="text-xs text-slate-500 truncate">{d.nomenclature}</div>
@@ -497,10 +497,10 @@ function DeliverablePanel({
               disabled={busy}
               onClick={() => {
                 const n = requireNote('qué hay que corregir');
-                if (n) act(() => expedienteApi.observe(projectId, d.id, n), 'Observado: vuelve a borrador.');
+                if (n) act(() => expedienteApi.observe(projectId, d.id, n), 'Devuelto con observaciones: vuelve a borrador.');
               }}
             >
-              Observar
+              Devolver con observaciones
             </Button>
           )}
           {lead && s === 'APROBADO' && (
@@ -509,7 +509,7 @@ function DeliverablePanel({
                 Subir documento firmado
               </Button>
               <Button size="sm" variant="ghost" disabled={busy} onClick={() => act(() => expedienteApi.sign(projectId, d.id, null, note.trim()), 'Marcado como firmado.')}>
-                Marcar firmado sin archivo
+                Marcar como firmado (sin archivo)
               </Button>
             </>
           )}
@@ -523,7 +523,7 @@ function DeliverablePanel({
                 if (n) act(() => expedienteApi.notApplicable(projectId, d.id, n), 'Marcado como «no aplica».');
               }}
             >
-              No aplica…
+              Marcar como «no aplica»…
             </Button>
           )}
           {lead && s === 'NO_APLICA' && (
@@ -571,7 +571,7 @@ function DeliverablePanel({
                       </span>
                       <span className="text-slate-500">
                         {' '}
-                        · {h.actorName ?? 'Sistema'} · {new Date(h.createdAt).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' })}
+                        · {h.actorName ?? 'Sistema'} · {new Date(h.createdAt).toLocaleString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Lima' })}
                       </span>
                     </div>
                     {h.note && <div className="text-slate-700 whitespace-pre-wrap">{h.note}</div>}

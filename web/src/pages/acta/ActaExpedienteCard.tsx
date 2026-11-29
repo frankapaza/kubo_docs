@@ -16,7 +16,7 @@ function errorText(e: unknown, fallback: string): string {
 }
 
 /**
- * «Llevar al expediente»: el acta aprobada pasa al expediente del proyecto
+ * «Agregar al expediente»: el acta aprobada pasa al expediente del proyecto
  * como acta de reunión (o acta de inicio), con su nomenclatura, aprobada y,
  * si todas las firmas están completas, firmada.
  */
@@ -65,7 +65,7 @@ export default function ActaExpedienteCard({
             </p>
             {!linked && (
               <label className="text-xs text-slate-600 flex flex-col gap-1 max-w-sm">
-                Llevar como
+                Registrar como
                 <select className="border border-slate-300 rounded-md px-2 py-1.5 text-sm bg-white" value={target} onChange={(e) => setTarget(e.target.value as Target)}>
                   <option value="AUTO">Automático (acta de inicio si la reunión es de inicio)</option>
                   <option value="ACT_REU">Acta de reunión (nueva en el expediente)</option>
@@ -75,7 +75,7 @@ export default function ActaExpedienteCard({
             )}
             <div className="flex flex-wrap items-center gap-3">
               <Button loading={send.isPending} onClick={() => send.mutate()}>
-                {linked ? 'Actualizar en el expediente' : 'Llevar al expediente'}
+                {linked ? 'Actualizar en el expediente' : 'Agregar al expediente'}
               </Button>
               <Link to={`/projects/${projectId}/expediente`} className="text-sm text-kubo-primary hover:underline">
                 Ver expediente

@@ -93,26 +93,30 @@ export function buildInvitationEmail(input: InvitationEmailInput): {
     : 'Acceso al portal de clientes';
 
   const text = [
-    `Hola ${input.fullName}:`,
+    `Estimado(a) ${input.fullName}:`,
     '',
-    `Te damos acceso al portal de clientes${deLaEmpresa}. Para entrar, primero`,
-    'elige tu contraseña en esta dirección:',
+    `Le damos acceso al portal de clientes${deLaEmpresa}. Para ingresar, primero`,
+    'cree su contraseña en esta dirección:',
     '',
     input.acceptUrl,
     '',
-    `El enlace sirve hasta el ${caduca} y solo se puede usar una vez.`,
-    'Si no esperabas este mensaje, puedes ignorarlo.',
+    `El enlace es válido hasta el ${caduca} y solo se puede usar una vez.`,
+    'Si no esperaba este mensaje, puede ignorarlo.',
+    '',
+    'Saludos cordiales,',
+    'Equipo Kubo',
   ].join('\n');
 
   const html = `
-    <p>Hola ${escapeHtml(input.fullName)}:</p>
-    <p>Te damos acceso al portal de clientes${deLaEmpresaHtml}. Para entrar, primero
-       elige tu contraseña:</p>
-    ${emailButton(input.acceptUrl, 'Elegir mi contraseña')}
-    <p style="font-size:12px;color:#7a8794">Si el botón no funciona, copia esta dirección en tu navegador:<br>
+    <p>Estimado(a) ${escapeHtml(input.fullName)}:</p>
+    <p>Le damos acceso al portal de clientes${deLaEmpresaHtml}. Para ingresar, primero
+       cree su contraseña:</p>
+    ${emailButton(input.acceptUrl, 'Crear mi contraseña')}
+    <p style="font-size:12px;color:#7a8794">Si el botón no funciona, copie esta dirección en su navegador:<br>
        ${escapeHtml(input.acceptUrl)}</p>
-    <p>El enlace sirve hasta el ${caduca} y solo se puede usar una vez.</p>
-    <p>Si no esperabas este mensaje, puedes ignorarlo.</p>
+    <p>El enlace es válido hasta el ${caduca} y solo se puede usar una vez.</p>
+    <p>Si no esperaba este mensaje, puede ignorarlo.</p>
+    <p>Saludos cordiales,<br>Equipo Kubo</p>
   `.trim();
 
   return { subject, html, text };

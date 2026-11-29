@@ -57,7 +57,7 @@ export interface ResolvedTemplate {
   updatedAt?: string;
 }
 
-export const AI_PRESETS = ['Más formal', 'Más breve', 'Completar lo pendiente', 'Ajustar al formato del cliente', 'Corregir ortografía'];
+export const AI_PRESETS = ['Más formal', 'Más breve', 'Completar lo pendiente', 'Corregir ortografía'];
 
 const base = (projectId: number, id: number) => `/projects/${projectId}/expediente/deliverables/${id}/document`;
 

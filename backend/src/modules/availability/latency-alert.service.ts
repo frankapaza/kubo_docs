@@ -186,7 +186,7 @@ export class LatencyAlertService {
     const who = this.who(service, server);
     const umbral = Number(service.latencyThresholdMs);
     return {
-      subject: `[KUBO Monitoreo] Ping lento: ${who}`,
+      subject: `[Kubo Monitoreo] Ping lento: ${who}`,
       text: `Ping lento hacia ${who} desde la oficina.\nHora ${limaHour(hourStart)}: ${s.slow} de ${s.total} pings (${pct(s)} %) sobre ${umbral} ms. Promedio ${s.avgMs ?? '—'} ms, máximo ${s.maxMs ?? '—'} ms.${officeWide ? '\nTodos los pings están lentos a la vez: probablemente es el internet de la oficina.' : ''}\n${this.link(server)}`,
       html:
         `<p style="margin:0 0 12px">El ping desde la oficina hacia <strong>${escapeEmailHtml(who)}</strong> está lento.</p>` +
@@ -204,7 +204,7 @@ export class LatencyAlertService {
     const horasTxt = horas === 1 ? '1 hora lenta' : `${horas} horas lentas`;
     const max = rows.reduce((m, r) => Math.max(m, Number(r.maxMs ?? 0)), 0);
     return {
-      subject: `[KUBO Monitoreo] Ping normalizado: ${who}`,
+      subject: `[Kubo Monitoreo] Ping normalizado: ${who}`,
       text: `El ping hacia ${who} volvió a la normalidad.\n${horasTxt} entre ${limaHour(ep.startedHour)} y ${limaHour(endHour)}. Máximo ${max} ms.\n${this.link(server)}`,
       html:
         `<p style="margin:0 0 12px">El ping desde la oficina hacia <strong>${escapeEmailHtml(who)}</strong> volvió a la normalidad.</p>` +

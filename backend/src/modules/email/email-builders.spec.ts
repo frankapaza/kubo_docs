@@ -27,7 +27,7 @@ describe('constructores de correo: solo contenido, colores Kubo', () => {
   });
 
   it.each([
-    ['portal/invitation-email.ts', "emailButton(input.acceptUrl, 'Elegir mi contraseña')"],
+    ['portal/invitation-email.ts', "emailButton(input.acceptUrl, 'Crear mi contraseña')"],
     ['requirement-detail/requirement-detail.service.ts', "label: 'Completar en el portal'"],
     ['availability/agent-silence.watch.ts', "emailButton(link, 'Ver servidores')"],
     ['availability/probe-silence.watch.ts', "emailButton(link, 'Ver sondas')"],

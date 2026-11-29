@@ -231,7 +231,7 @@ export default function DeliverableEditorPage() {
           <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
             <Badge>{d.statusLabel}</Badge>
             <span>
-              Formato: {data.template.name}
+              Plantilla: {data.template.name}
               {data.template.source === 'CLIENTE' && ' (del cliente)'}
             </span>
             {lead && (
@@ -251,7 +251,7 @@ export default function DeliverableEditorPage() {
               deliverableDocumentApi.pdf(projectId, deliverableId, `${d.nomenclature}.pdf`).catch(() => toast.error('No se pudo generar el PDF.'))
             }
           >
-            PDF
+            Descargar PDF
           </Button>
           {!readOnly && (
             <Button
@@ -292,7 +292,7 @@ export default function DeliverableEditorPage() {
       {data.saved && d.current === 'FILE' && (
         <div className="rounded-lg border border-sky-300 bg-sky-50 px-4 py-3 text-sm text-sky-900">
           El último archivo subido (V{d.version}) es más reciente que este documento (V{data.documentVersion}). Si guardas aquí, el documento
-          pasa a ser lo vigente del entregable y el .zip llevará su PDF en lugar del archivo.
+          pasa a ser la versión vigente del entregable y el .zip llevará su PDF en lugar del archivo.
         </div>
       )}
 
@@ -870,7 +870,7 @@ function AiPanel({
     try {
       await onRun(scope, instruction.trim());
     } catch (e) {
-      toast.error(errorText(e, 'La IA no respondió. Revisa el proveedor de IA activo e inténtalo de nuevo.'));
+      toast.error(errorText(e, 'La IA no respondió. Inténtalo de nuevo en unos minutos; si continúa, avisa al administrador.'));
     } finally {
       setRunning(false);
       onRunningChange(false);
@@ -883,7 +883,7 @@ function AiPanel({
         <div className="flex items-center gap-2 text-slate-900 font-semibold">
           <SparklesIcon size={16} className="text-purple-600" /> Ajustar con IA
         </div>
-        <p className="text-xs text-slate-500">Pide un cambio y revisa el antes y después antes de aceptarlo. Nada se guarda sin tu aprobación.</p>
+        <p className="text-xs text-slate-500">Pide un cambio y compara el antes y el después; nada se guarda hasta que lo aceptes.</p>
         <div className="flex flex-col gap-1.5" role="radiogroup" aria-label="Aplicar a">
           <div className="text-[11px] font-semibold tracking-wide text-slate-400">APLICAR A</div>
           {(['SECTION', 'DOCUMENT'] as const).map((k) => (
@@ -912,7 +912,7 @@ function AiPanel({
           ))}
         </div>
         <label className="text-xs text-slate-600 flex flex-col gap-1">
-          O escríbelo
+          O escribe tu pedido
           <textarea
             rows={2}
             maxLength={500}
@@ -922,7 +922,7 @@ function AiPanel({
           />
         </label>
         <Button icon={<SparklesIcon size={16} />} loading={running} disabled={busyDisabled || !instruction.trim()} onClick={run}>
-          Ver antes y después
+          Generar propuesta
         </Button>
         {versions.length > 0 && (
           <div>

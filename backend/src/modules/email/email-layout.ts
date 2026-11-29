@@ -11,7 +11,8 @@ export const KUBO_BLUE = '#053777';
 export const KUBO_BLUE_DARK = '#012660';
 export const KUBO_LOGO_CID = 'kubo-logo@kuboti.com';
 const MARK = '<!--kubo-layout-->';
-const FOOTER = 'Kubo Soluciones Tecnológicas · kuboti.com · Este correo es automático.';
+// Sin «no responda»: varios correos piden justamente responder (documentos, tickets por correo).
+const FOOTER = 'Kubo Soluciones Tecnológicas · kuboti.com';
 
 export function escapeEmailHtml(s: string): string {
   return String(s)

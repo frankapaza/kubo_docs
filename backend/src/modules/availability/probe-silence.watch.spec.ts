@@ -36,7 +36,7 @@ describe('ProbeSilenceWatch', () => {
     expect(email.send).toHaveBeenCalledTimes(1);
     const arg = email.send.mock.calls[0][0];
     expect(arg.to).toEqual(['a@k.com', 'b@k.com']);
-    expect(arg.subject).toBe('Monitoreo: la sonda oficina-01 dejó de reportar');
+    expect(arg.subject).toBe('[Kubo Monitoreo] La sonda oficina-01 dejó de reportar');
     expect(arg.html).toContain('https://app.kubo.test/monitoreo/sondas');
     expect(arg.text).toContain('oficina-01');
     expect(repo.update).toHaveBeenCalledWith({ id: 7, silenceAlertedAt: expect.anything() }, { silenceAlertedAt: NOW });
@@ -82,7 +82,7 @@ describe('ProbeSilenceWatch', () => {
     };
     const { watch, repo, email } = make({ probes: [p] });
     await watch.check(NOW);
-    expect(email.send.mock.calls[0][0].subject).toBe('Monitoreo: la sonda oficina-01 volvió a reportar');
+    expect(email.send.mock.calls[0][0].subject).toBe('[Kubo Monitoreo] La sonda oficina-01 volvió a reportar');
     expect(repo.update).toHaveBeenCalledWith({ id: 7, silenceAlertedAt: p.silenceAlertedAt }, { silenceAlertedAt: null });
   });
 

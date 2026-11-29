@@ -7,10 +7,10 @@ import { toast } from '../../ui/Toast';
 type Mode = 'DRAW' | 'EMAIL' | 'BOTH' | 'REMOTE';
 
 const MODES: Array<{ id: Mode; label: string; hint: string }> = [
-  { id: 'DRAW', label: 'Dibujar en pantalla', hint: 'Firma con el dedo o el Apple Pencil, aquí mismo.' },
+  { id: 'DRAW', label: 'Dibujar en pantalla', hint: 'Firma con el dedo o un lápiz digital, aquí mismo.' },
   { id: 'EMAIL', label: 'Confirmar por correo', hint: 'Le llega un enlace; la firma vale cuando confirma.' },
   { id: 'BOTH', label: 'Ambos', hint: 'Dibuja aquí y además confirma por correo.' },
-  { id: 'REMOTE', label: 'Enlace para firmar a distancia', hint: 'Reunión por Meet: dibuja y confirma desde su dispositivo.' },
+  { id: 'REMOTE', label: 'Enlace para firmar a distancia', hint: 'Reunión virtual: la persona dibuja y confirma desde su dispositivo.' },
 ];
 
 export interface SignDialogParticipant {
@@ -111,7 +111,7 @@ export default function SignDialog({
         {!participant && (
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <label className="text-sm sm:col-span-2">Nombre completo<input className="input mt-1" value={name} onChange={(e) => setName(e.target.value)} maxLength={180} /></label>
-            <label className="text-sm">DNI<input className="input mt-1" value={dni} onChange={(e) => setDni(e.target.value)} maxLength={40} inputMode="numeric" /></label>
+            <label className="text-sm">Documento de identidad (DNI o CE)<input className="input mt-1" value={dni} onChange={(e) => setDni(e.target.value)} maxLength={40} inputMode="numeric" /></label>
             <label className="text-sm sm:col-span-3">Cargo o área (opcional)<input className="input mt-1" value={role} onChange={(e) => setRole(e.target.value)} maxLength={80} /></label>
           </div>
         )}

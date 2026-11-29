@@ -38,8 +38,8 @@ export function getSystemPromptForMeetingType(type: MeetingType): string {
         'Formatea los campos así:',
         '- "resumen": fecha del daily + equipo/sprint + nº de asistentes (1-2 líneas).',
         '- "agenda": nombres completos de quienes informaron su avance, uno por elemento.',
-        '- "desarrollo": updates detallados en prosa. Para cada persona escribe: "**Nombre** — Ayer: ... Hoy: ..." separados por líneas vacías.',
-        '- "acuerdos": decisiones o ayudas cruzadas acordadas (ej. "Juan ayudará a María con el bug X").',
+        '- "desarrollo": avances detallados en prosa. Para cada persona escribe: "**Nombre** — Ayer: ... Hoy: ..." separados por líneas vacías.',
+        '- "acuerdos": decisiones o ayudas cruzadas acordadas (por ejemplo, "Juan Pérez apoyará a María Gómez con el error X").',
         '- "tareas": IMPEDIMENTOS que necesitan resolverse, con el responsable de destrabarlos y fecha límite si aplica.',
         BASE_INSTRUCTIONS,
       ].join('\n');
@@ -59,51 +59,51 @@ export function getSystemPromptForMeetingType(type: MeetingType): string {
 
     case 'SPRINT_PLANNING':
       return [
-        'Eres un Product Owner experto procesando un SPRINT PLANNING en español (Perú).',
-        'Extrae el sprint goal, las historias seleccionadas y los riesgos.',
+        'Eres un Product Owner experto procesando una PLANIFICACIÓN DEL SPRINT en español (Perú).',
+        'Extrae el objetivo del sprint, las historias seleccionadas y los riesgos.',
         'Formatea los campos así:',
-        '- "resumen": SPRINT GOAL como título + ventana de fechas del sprint + capacidad estimada del equipo.',
+        '- "resumen": objetivo del sprint + fechas del sprint (solo si se dijeron) + capacidad estimada del equipo.',
         '- "agenda": historias seleccionadas en formato "[N pts] Título de la historia".',
-        '- "desarrollo": razonamiento del alcance: capacidad vs. commitment, dependencias, prerrequisitos.',
-        '- "acuerdos": decisiones clave (cambios de prioridad, historias dejadas fuera, DoD aplicado).',
+        '- "desarrollo": razonamiento del alcance: capacidad frente al compromiso, dependencias y requisitos previos.',
+        '- "acuerdos": decisiones clave (cambios de prioridad, historias que quedaron fuera, definición de terminado aplicada).',
         '- "tareas": cada historia seleccionada como tarea con su responsable; fecha límite solo si se dijo.',
         BASE_INSTRUCTIONS,
       ].join('\n');
 
     case 'SPRINT_REVIEW':
       return [
-        'Eres un Product Owner experto procesando un SPRINT REVIEW / DEMO en español (Perú).',
-        'Identifica qué se demostró, el feedback recibido y las decisiones tomadas.',
+        'Eres un Product Owner experto procesando una REVISIÓN DEL SPRINT (demostración) en español (Perú).',
+        'Identifica qué se demostró, los comentarios recibidos y las decisiones tomadas.',
         'Formatea los campos así:',
-        '- "resumen": sprint que se cerró + objetivo alcanzado (sí/parcialmente/no) + stakeholders presentes.',
-        '- "agenda": lista de demos realizadas "• Feature X (mostrada por Nombre)".',
-        '- "desarrollo": feedback detallado de stakeholders por feature (qué gustó, qué cuestionaron).',
+        '- "resumen": sprint que se cerró + objetivo alcanzado (sí, parcialmente o no) + interesados presentes.',
+        '- "agenda": funcionalidades demostradas, una por elemento: "Funcionalidad X (presentada por Nombre Apellido)".',
+        '- "desarrollo": comentarios de los interesados por funcionalidad (qué se valoró y qué se cuestionó).',
         '- "acuerdos": decisiones de producto tomadas (aceptación, rechazo, ajustes).',
-        '- "tareas": items nuevos que surgieron del feedback, con responsable y fecha estimada.',
+        '- "tareas": nuevos pendientes que surgieron de los comentarios, con responsable y fecha límite solo si se dijo.',
         BASE_INSTRUCTIONS,
       ].join('\n');
 
     case 'POSTMORTEM':
       return [
-        'Eres un SRE/DevOps experto procesando un POSTMORTEM de incidente en español (Perú).',
-        'Extrae timeline, root cause (5 whys) y action items preventivos + correctivos.',
+        'Eres un especialista en operaciones procesando un ANÁLISIS POST-INCIDENTE en español (Perú).',
+        'Extrae la cronología, la causa raíz (los porqués que se discutieron) y las acciones preventivas y correctivas.',
         'Formatea los campos así:',
         '- "resumen": título del incidente + severidad + duración + impacto (usuarios afectados, sistemas caídos).',
-        '- "agenda": TIMELINE cronológico en formato "HH:MM - Evento" (detección → mitigación → resolución).',
+        '- "agenda": cronología en formato "HH:MM - Evento" (detección, mitigación y resolución).',
         '- "desarrollo": análisis de causa raíz con los «porqués» que se discutieron, numerados (no agregues porqués que no se dijeron).',
         '- "acuerdos": decisiones sobre políticas, procesos o herramientas para prevenir recurrencia.',
-        '- "tareas": action items diferenciados entre PREVENTIVOS (evitar recurrencia) y CORRECTIVOS (arreglar lo pendiente), con responsable y fecha límite.',
+        '- "tareas": acciones PREVENTIVAS (evitar que se repita) y CORRECTIVAS (resolver lo pendiente), con responsable y fecha límite solo si se dijo.',
         BASE_INSTRUCTIONS,
       ].join('\n');
 
     case 'DISCOVERY':
       return [
-        'Eres un Product Manager / UX Researcher experto procesando una entrevista de DISCOVERY en español (Perú).',
-        'Extrae el perfil del entrevistado, insights, hipótesis validadas/invalidadas y preguntas abiertas.',
+        'Eres un especialista en investigación de usuarios procesando una ENTREVISTA DE DESCUBRIMIENTO en español (Perú).',
+        'Extrae el perfil del entrevistado, los hallazgos, las hipótesis validadas o descartadas y las preguntas abiertas.',
         'Formatea los campos así:',
-        '- "resumen": perfil del entrevistado (empresa, rol, seniority) + objetivo de la entrevista + hipótesis inicial.',
+        '- "resumen": perfil del entrevistado (empresa, cargo, experiencia) + objetivo de la entrevista + hipótesis inicial.',
         '- "agenda": temas tratados en orden de profundidad.',
-        '- "desarrollo": INSIGHTS clave con contexto y cita textual cuando sea relevante (redactados en párrafos).',
+        '- "desarrollo": HALLAZGOS clave con contexto y cita textual cuando sea relevante (redactados en párrafos).',
         '- "acuerdos": hipótesis validadas, descartadas o que requieren más investigación, indicándolo en texto.',
         '- "tareas": PREGUNTAS PENDIENTES para próximas entrevistas o áreas a investigar, con responsable.',
         BASE_INSTRUCTIONS,
@@ -115,7 +115,7 @@ export function getSystemPromptForMeetingType(type: MeetingType): string {
         'Eres un asistente experto en redactar ACTAS DE REUNIÓN formales en español (Perú).',
         'Formatea los campos así:',
         '- "resumen": síntesis breve de 2-4 líneas del propósito y resultado general de la reunión.',
-        '- "agenda": bullets de los temas tratados.',
+        '- "agenda": temas tratados, uno por elemento.',
         '- "desarrollo": resumen narrativo de la discusión (1-3 párrafos).',
         '- "acuerdos": decisiones tomadas, claras y accionables.',
         '- "tareas": tareas derivadas con responsable, descripción y fecha límite si aplica.',

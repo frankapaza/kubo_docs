@@ -24,6 +24,8 @@ export default function ActaAnnexesCard({ actaId, readOnly }: { actaId: number; 
   const key = ['acta-annexes', actaId];
   const { data: annexes = [] } = useQuery({ queryKey: key, queryFn: () => actaAnnexesApi.list(actaId) });
   const [busy, setBusy] = useState(false);
+  // Texto nuevo sin guardar: la ayuda va como placeholder, nunca como contenido del PDF.
+  const [draft, setDraft] = useState<string | null>(null);
   const camera = useRef<HTMLInputElement>(null);
   const gallery = useRef<HTMLInputElement>(null);
   const refresh = () => qc.invalidateQueries({ queryKey: key });
@@ -72,10 +74,35 @@ export default function ActaAnnexesCard({ actaId, readOnly }: { actaId: number; 
             <input ref={gallery} type="file" accept="image/*" multiple className="hidden" onChange={(e) => { onFiles(e.target.files); e.target.value = ''; }} />
             <button type="button" disabled={busy} onClick={() => camera.current?.click()} className="h-11 px-4 rounded-lg bg-[#053777] text-white text-sm font-semibold disabled:opacity-60">Tomar foto</button>
             <button type="button" disabled={busy} onClick={() => gallery.current?.click()} className="h-11 px-4 rounded-lg border border-slate-300 bg-white text-sm font-semibold">Elegir fotos</button>
-            <button type="button" disabled={busy} onClick={() => run(() => actaAnnexesApi.create(actaId, { caption: 'Escribe aquí la evidencia.' }))} className="h-11 px-4 rounded-lg border border-slate-300 bg-white text-sm font-semibold">Solo texto</button>
+            <button type="button" disabled={busy} onClick={() => setDraft('')} className="h-11 px-4 rounded-lg border border-slate-300 bg-white text-sm font-semibold">Solo texto</button>
           </>
         )}
       </div>
+
+      {draft !== null && (
+        <div className="flex flex-col gap-2 rounded-lg border border-[#053777]/30 bg-slate-50 p-3">
+          <textarea
+            aria-label="Texto de la nueva evidencia"
+            autoFocus
+            rows={3}
+            className="input"
+            placeholder="Escribe aquí la evidencia (por ejemplo, qué se verificó y con qué resultado)."
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+          />
+          <div className="flex justify-end gap-2">
+            <button type="button" disabled={busy} onClick={() => setDraft(null)} className="h-10 px-4 rounded-lg border border-slate-300 bg-white text-sm">Cancelar</button>
+            <button
+              type="button"
+              disabled={busy || !draft.trim()}
+              onClick={() => run(async () => { await actaAnnexesApi.create(actaId, { caption: draft.trim() }); setDraft(null); })}
+              className="h-10 px-4 rounded-lg bg-[#053777] text-white text-sm font-semibold disabled:opacity-60"
+            >
+              Agregar evidencia
+            </button>
+          </div>
+        </div>
+      )}
 
       {annexes.length === 0 ? (
         <p className="text-sm text-slate-400 italic">Sin evidencias: el PDF termina en las firmas.</p>
