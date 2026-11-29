@@ -114,6 +114,8 @@ services:
       - ./backend/sql/migrations/046_acta_expediente.sql:/docker-entrypoint-initdb.d/046_acta_expediente.sql:ro
       # La 047: documentos mínimos de requerimientos y tickets (bloqueo de cierre).
       - ./backend/sql/migrations/047_documentos_minimos.sql:/docker-entrypoint-initdb.d/047_documentos_minimos.sql:ro
+      # La 048: calidad ISO (procedimientos, matriz, no conformidades, auditorías).
+      - ./backend/sql/migrations/048_calidad_iso.sql:/docker-entrypoint-initdb.d/048_calidad_iso.sql:ro
       # La 049: ejemplo real, llena una vez el expediente del proyecto CE-TICKET.
       - ./backend/sql/migrations/049_ejemplo_ce_ticket.sql:/docker-entrypoint-initdb.d/049_ejemplo_ce_ticket.sql:ro
     healthcheck:
