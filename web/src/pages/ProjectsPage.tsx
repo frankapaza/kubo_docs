@@ -187,7 +187,7 @@ export default function ProjectsPage() {
             </div>
             <div className="grid grid-cols-1 md:grid-cols-[180px_1fr] gap-3">
               <div>
-                <label className="label">Código Jira (módulo)</label>
+                <label className="label">Código interno del módulo</label>
                 <input
                   className="input font-mono uppercase"
                   maxLength={10}

@@ -346,7 +346,7 @@ function SummaryTab({ client, projectsCount, documentsCount }: { client: import(
             <dl className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
               <Row label="Razón social" value={client.razonSocial} />
               <Row label="RUC" value={client.ruc} mono />
-              <Row label="Código Jira" value={client.jiraCode} mono />
+              <Row label="Código interno" value={client.jiraCode} mono />
               <Row label="Representante legal" value={client.legalRepName} />
               <Row label="DNI representante" value={client.legalRepDoc} mono />
               <Row label="Dirección" value={client.address} />
@@ -384,7 +384,7 @@ function SummaryTab({ client, projectsCount, documentsCount }: { client: import(
                   />
                 </div>
                 <div>
-                  <label className="label">Código Jira (prefijo)</label>
+                  <label className="label">Código interno</label>
                   <input
                     className="input font-mono uppercase"
                     maxLength={10}
@@ -398,7 +398,7 @@ function SummaryTab({ client, projectsCount, documentsCount }: { client: import(
                     }
                   />
                   <p className="text-[11px] text-slate-400 mt-1">
-                    Se usa como prefijo [{form.jiraCode || '...'}] en los títulos de Jira.
+                    Abreviatura del cliente en Kubo; identifica sus tickets y documentos: [{form.jiraCode || '...'}].
                   </p>
                 </div>
                 <div>

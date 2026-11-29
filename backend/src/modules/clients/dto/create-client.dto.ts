@@ -21,7 +21,7 @@ export class CreateClientDto {
   @IsOptional()
   @IsString()
   @Length(1, 10)
-  @Matches(/^[A-Z0-9]+$/, { message: 'El código Jira debe ser letras mayúsculas o números (ej. CE, CE2)' })
+  @Matches(/^[A-Z0-9]+$/, { message: 'El código interno debe ser letras mayúsculas o números (ej. CE, CE2)' })
   jiraCode?: string;
 
   @IsOptional()

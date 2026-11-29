@@ -8,7 +8,7 @@ export class CreateProjectDto {
   @IsOptional()
   @IsString()
   @Length(1, 10)
-  @Matches(/^[A-Z0-9]+$/, { message: 'jiraCode debe ser letras mayúsculas o números (ej. VTA)' })
+  @Matches(/^[A-Z0-9]+$/, { message: 'El código interno del módulo debe ser letras mayúsculas o números (ej. VTA)' })
   jiraCode?: string;
 
   @IsString()
