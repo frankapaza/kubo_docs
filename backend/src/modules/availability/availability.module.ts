@@ -52,6 +52,9 @@ import { MonitorProbeSignal } from './entities/monitor-probe-signal.entity';
 import { MonitorProbeState } from './entities/monitor-probe-state.entity';
 import { MonitorProbe } from './entities/monitor-probe.entity';
 import { MonitorServer } from './entities/monitor-server.entity';
+import { MonitorRouteTrace } from './entities/monitor-route-trace.entity';
+import { RouteTracesController, RouteTracesProbeController } from './route-traces.controller';
+import { RouteTracesService } from './route-traces.service';
 import { MonitorService } from './entities/monitor-service.entity';
 import { IncidentCloser } from './incident-closer';
 import { ProbeRateLimiter } from './probe-rate-limiter';
@@ -82,6 +85,7 @@ import { ProbeTokenGuard } from './probe-token.guard';
       MonitorMonthlyReport,
       MonitorProbeGap,
       MonitorRollupDay,
+      MonitorRouteTrace,
     ]),
     ClientsModule,
     TicketsModule,
@@ -93,6 +97,8 @@ import { ProbeTokenGuard } from './probe-token.guard';
   controllers: [
     AvailabilityInventoryController,
     AvailabilityIngestController,
+    RouteTracesController,
+    RouteTracesProbeController,
     AvailabilityAgentController,
     AvailabilityStateController,
     AvailabilityMaintenanceController,
@@ -105,6 +111,7 @@ import { ProbeTokenGuard } from './probe-token.guard';
     AvailabilityImportService,
     AvailabilityIngestService,
     AvailabilitySyncService,
+    RouteTracesService,
     AvailabilityStateService,
     AvailabilityEvidenceService,
     AvailabilityMaintenanceService,

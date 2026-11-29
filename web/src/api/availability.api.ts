@@ -58,6 +58,8 @@ export interface IncidentRow {
   childCount: number;
   parentId: number | null;
   serverId: number;
+  /** Ausente en una central anterior. */
+  serviceId?: number | null;
 }
 
 export interface IncidentList {
@@ -372,6 +374,51 @@ export interface ImportRowResult {
 }
 export interface ImportPreview { rows: ImportRowResult[]; summary: { new: number; duplicate: number; invalid: number } }
 export interface ImportCommitResult { createdServers: number; createdServices: number; skipped: number }
+
+export type RouteTraceStatus = 'PENDIENTE' | 'EN_CURSO' | 'LISTO' | 'FALLIDO';
+
+export interface RouteTraceSummary {
+  id: number;
+  serviceId: number;
+  incidentId: number | null;
+  trigger: 'INCIDENT' | 'MANUAL';
+  target: string;
+  status: RouteTraceStatus;
+  requestedAt: string;
+  startedAt: string | null;
+  finishedAt: string | null;
+  durationSec: number;
+  error: string | null;
+  worstLossPct: number | null;
+  hopCount: number;
+}
+
+export interface RouteHopView {
+  hop: number;
+  ip: string | null;
+  host: string | null;
+  sent: number;
+  recv: number;
+  bestMs: number;
+  avgMs: number;
+  worstMs: number;
+  lastMs: number;
+}
+
+export interface RouteTraceDetail extends RouteTraceSummary {
+  probeCode: string;
+  resolvedIp: string | null;
+  hops: RouteHopView[];
+  /** Texto tipo WinMTR para pegar en el correo al proveedor. */
+  text: string | null;
+}
+
+export const routeTracesApi = {
+  forService: (serviceId: number) => api.get<RouteTraceSummary[]>(`/availability/services/${serviceId}/route-traces`).then((r) => r.data),
+  forIncident: (incidentId: number) => api.get<RouteTraceSummary[]>(`/availability/incidents/${incidentId}/route-traces`).then((r) => r.data),
+  request: (serviceId: number) => api.post<RouteTraceSummary>(`/availability/services/${serviceId}/route-traces`).then((r) => r.data),
+  detail: (id: number) => api.get<RouteTraceDetail>(`/availability/route-traces/${id}`).then((r) => r.data),
+};
 
 export const availabilityApi = {
   importPreview: (csv: string) =>

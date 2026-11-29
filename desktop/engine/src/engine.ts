@@ -6,6 +6,7 @@ import {
   type CheckResult,
   type Clock,
   type ProbeSignal,
+  type RouteTraceResult,
 } from '@kubo/monitoring-core';
 import { CentralHttpError, type CentralApi, type CombinedStateRow, type ProbeConfig, type ProbeView, type ServerAlert } from './central-client';
 import type { EngineConfig } from './config';
@@ -43,6 +44,10 @@ export interface EngineOptions {
   central: CentralApi;
   clock: Clock;
   check: CheckFn;
+  /** Medición de ruta tipo WinMTR (tracert + ping por salto). Sin ella, los pedidos se ignoran. */
+  trace?: (target: string, durationSec: number) => Promise<RouteTraceResult>;
+  /** Espera entre reintentos al devolver una medición (las pruebas la acortan). */
+  traceRetryMs?: number;
   /** Versión que se informa en cada lote (≤ 40 caracteres). */
   version?: string;
   logger?: EngineLogger;
@@ -130,6 +135,10 @@ export class Engine {
   private readonly central: CentralApi;
   private readonly clock: Clock;
   private readonly check: CheckFn;
+  private readonly trace?: (target: string, durationSec: number) => Promise<RouteTraceResult>;
+  private readonly traceRetryMs: number;
+  /** Mediciones de ruta en curso (una sola vez cada una, aunque el sync la repita). */
+  private readonly tracing = new Set<number>();
   private readonly version: string;
   private readonly log: EngineLogger;
 
@@ -199,6 +208,8 @@ export class Engine {
       });
       return p;
     }) as CheckFn;
+    this.trace = opts.trace;
+    this.traceRetryMs = opts.traceRetryMs ?? 30_000;
     this.version = (opts.version ?? 'dev').slice(0, 40);
     this.log = opts.logger ?? silent;
   }
@@ -466,6 +477,7 @@ export class Engine {
         }
         this.runner.runNow(o.serviceId, o.kind, o.id);
       }
+      for (const t of res.traces ?? []) this.startTrace(t);
       // Solo contra el último estado fresco, nunca contra el superpuesto con el local (decisión 2).
       // Los servicios en mantenimiento se congelan antes de comparar y así se guardan (decisión 5).
       const state = maskMaintenance(this.freshState, res.state);
@@ -682,12 +694,54 @@ export class Engine {
     }
     this.saveFlags();
   }
+
+  /**
+   * Mide la ruta en segundo plano (≈ 5 min) y devuelve el resultado a la
+   * central. No bloquea el sondeo; reintenta el envío hasta 3 veces. Una
+   * medición que ya está en curso no se repite.
+   */
+  private startTrace(t: TraceOrder): void {
+    if (!this.trace) {
+      this.log.warn(`Medición de ruta ${t.id}: este motor no sabe medir rutas; se ignora.`);
+      return;
+    }
+    if (this.tracing.has(t.id)) return;
+    this.tracing.add(t.id);
+    this.log.info(`Medición de ruta ${t.id} hacia ${t.target} (${t.durationSec} s).`);
+    const trace = this.trace;
+    void (async () => {
+      let result: unknown;
+      try {
+        result = await trace(t.target, t.durationSec);
+      } catch (err) {
+        result = { hops: [], error: `La sonda no pudo medir: ${errMsg(err)}`.slice(0, 480) };
+      }
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        try {
+          if (!this.central.sendRouteTrace) break;
+          await this.central.sendRouteTrace(t.id, result);
+          this.log.info(`Medición de ruta ${t.id} enviada.`);
+          break;
+        } catch (err) {
+          this.log.warn(`No se pudo enviar la medición de ruta ${t.id} (intento ${attempt}): ${errMsg(err)}`);
+          if (attempt < 3) await new Promise((r) => setTimeout(r, this.traceRetryMs));
+        }
+      }
+      this.tracing.delete(t.id);
+    })();
+  }
 }
 
 class RejectingError extends Error {
   constructor(readonly status: number) {
     super(`la central rechaza los envíos (HTTP ${status})`);
   }
+}
+
+export interface TraceOrder {
+  id: number;
+  target: string;
+  durationSec: number;
 }
 
 function errMsg(err: unknown): string {

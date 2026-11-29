@@ -77,6 +77,7 @@ describe('las migraciones de disponibilidad están en las tres listas de desplie
     '050_repo_proyecto',
     '051_firmas_entregables',
     '052_desfase_reloj_logs',
+    '053_ruta_winmtr',
   ];
   it.each(LISTAS_DE_DESPLIEGUE)('%s las nombra', (lista) => {
     const texto = readFileSync(lista, 'utf8');

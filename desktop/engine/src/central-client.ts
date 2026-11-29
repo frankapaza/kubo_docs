@@ -55,6 +55,8 @@ export interface SyncResponse {
   state: CombinedStateRow[];
   /** Avisos de servidor vigentes. Ausente en una central anterior: se desconoce (no es «ninguno»). */
   serverAlerts?: ServerAlert[];
+  /** Mediciones de ruta tipo WinMTR que hay que hacer. Ausente en una central anterior. */
+  traces?: { id: number; target: string; durationSec: number }[];
 }
 
 export interface ProbeBatch {
@@ -74,6 +76,8 @@ export interface AcceptBatchResult {
 export interface CentralApi {
   sync(configVersion: string | null): Promise<SyncResponse>;
   sendBatch(batch: ProbeBatch): Promise<AcceptBatchResult>;
+  /** Resultado de una medición de ruta. Opcional: la central falsa de las pruebas puede no tenerlo. */
+  sendRouteTrace?(id: number, result: unknown): Promise<unknown>;
 }
 
 /** Respuesta HTTP no 2xx de la central. `retryAfterSec` solo en 429. */
@@ -115,6 +119,10 @@ export class CentralClient implements CentralApi {
 
   async sendBatch(batch: ProbeBatch): Promise<AcceptBatchResult> {
     return (await this.request('POST', '/batch', batch)) as AcceptBatchResult;
+  }
+
+  async sendRouteTrace(id: number, result: unknown): Promise<unknown> {
+    return this.request('POST', `/route-traces/${encodeURIComponent(String(id))}`, result);
   }
 
   private async request(method: 'GET' | 'POST', path: string, body?: unknown): Promise<unknown> {

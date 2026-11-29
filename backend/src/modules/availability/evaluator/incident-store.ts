@@ -2,6 +2,7 @@ import { EntityManager, In, IsNull, Not } from 'typeorm';
 import type { Criticality } from '../core';
 import { MonitorIncidentEvent } from '../entities/monitor-incident-event.entity';
 import { MonitorIncident } from '../entities/monitor-incident.entity';
+import { requestIncidentTrace } from '../route-traces.service';
 
 /**
  * Lo que se hace después de confirmar la transacción de una señal: hablar con
@@ -61,7 +62,10 @@ export async function insertIncident(m: EntityManager, row: Partial<MonitorIncid
     acknowledgedAt: null,
     ...row,
   });
-  return num(res.identifiers[0].id);
+  const id = num(res.identifiers[0].id);
+  // La evidencia para el proveedor se toma mientras falla: medición de ruta desde la oficina.
+  await requestIncidentTrace(m, id, row.serviceId == null ? null : num(row.serviceId), new Date());
+  return id;
 }
 
 export async function addEvent(

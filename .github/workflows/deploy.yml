@@ -205,7 +205,8 @@ jobs:
                      049_ejemplo_ce_ticket \
                      050_repo_proyecto \
                      051_firmas_entregables \
-                     052_desfase_reloj_logs; do
+                     052_desfase_reloj_logs \
+                     053_ruta_winmtr; do
               echo "--- $m"
               sql_file "backend/sql/migrations/$m.sql"
             done

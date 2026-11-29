@@ -60,6 +60,8 @@ set -e
 # aplicarla igual, a mano.
 # Migracion 052 (052_desfase_reloj_logs): desfase del reloj de cada servidor
 # que envia logs; aplicarla igual, a mano.
+# Migracion 053 (053_ruta_winmtr): mediciones de ruta tipo WinMTR desde la
+# sonda de oficina; aplicarla igual, a mano.
 cd /home/kubo/kubo
 git pull
 docker compose build backend monitor-worker web

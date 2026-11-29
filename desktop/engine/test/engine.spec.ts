@@ -54,6 +54,9 @@ class FakeCentral implements CentralApi {
   configVersion = 'v1';
   config: ProbeConfig = { services: [svc(1)], schedule: DEFAULT_SCHEDULE, references: [] };
   orders: SyncResponse['orders'] = [];
+  traces: NonNullable<SyncResponse['traces']> = [];
+  readonly routeResults: { id: number; result: any }[] = [];
+  routeFailures = 0;
   state: CombinedStateRow[] = [row(1)];
   /** undefined = central vieja, sin el campo. */
   serverAlerts: ServerAlert[] | undefined = undefined;
@@ -67,13 +70,24 @@ class FakeCentral implements CentralApi {
     this.syncCalls.push(configVersion);
     const orders = this.orders;
     this.orders = [];
+    const traces = this.traces;
     return {
       configVersion: this.configVersion,
       config: configVersion === this.configVersion ? null : this.config,
       orders,
+      ...(traces.length ? { traces } : {}),
       state: this.state,
       ...(this.serverAlerts === undefined ? {} : { serverAlerts: this.serverAlerts }),
     };
+  }
+
+  async sendRouteTrace(id: number, result: unknown) {
+    if (this.routeFailures > 0) {
+      this.routeFailures--;
+      throw new Error('connect ECONNREFUSED');
+    }
+    this.routeResults.push({ id, result });
+    return { ok: true };
   }
 
   async sendBatch(batch: ProbeBatch) {
@@ -239,6 +253,34 @@ describe('Engine', () => {
     await clock.advance(15000);
     expect(central.syncCalls[2]).toBe('v2');
     expect(engine.status().services).toEqual([row(1)]);
+  });
+
+  it('medición de ruta: se mide una sola vez aunque el sync la repita, y el resultado llega a la central (con reintento)', async () => {
+    const { fn } = fakeCheck(() => true);
+    const trace = jest.fn(async (target: string, sec: number) => ({ target, resolvedIp: '1.2.3.4', startedAt: START, finishedAt: START, hops: [{ hop: 1, ip: '1.2.3.4', host: 'x', sent: sec, recv: sec, bestMs: 1, avgMs: 1, worstMs: 1, lastMs: 1 }], error: null }));
+    const e = new Engine({ config: engineConfig, outbox, central, clock, check: fn, trace, traceRetryMs: 1, version: 'test' });
+    engines.push(e);
+    e.start();
+    await clock.advance(1);
+    central.traces = [{ id: 9, target: 'db.cliente.pe', durationSec: 300 }];
+    central.routeFailures = 1;
+    await clock.advance(15000);
+    await clock.advance(15000);
+    await new Promise((res) => setTimeout(res, 20));
+    expect(trace).toHaveBeenCalledTimes(1);
+    expect(trace).toHaveBeenCalledWith('db.cliente.pe', 300);
+    expect(central.routeResults).toHaveLength(1);
+    expect(central.routeResults[0]).toMatchObject({ id: 9, result: { resolvedIp: '1.2.3.4' } });
+  });
+
+  it('una central sin el campo traces no cambia nada', async () => {
+    const { fn } = fakeCheck(() => true);
+    const trace = jest.fn();
+    const e = new Engine({ config: engineConfig, outbox, central, clock, check: fn, trace: trace as any, version: 'test' });
+    engines.push(e);
+    e.start();
+    await clock.advance(15001);
+    expect(trace).not.toHaveBeenCalled();
   });
 
   it("orden CROSS → runNow(serviceId,'CROSS',orderId) y el resultado lleva orderId", async () => {
