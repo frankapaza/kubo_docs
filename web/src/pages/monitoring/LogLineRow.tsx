@@ -16,6 +16,8 @@ export interface LogRowData {
   excepcion: string | null;
   hilo: string | null;
   propiedades?: Record<string, string>;
+  /** Hora que mandó el servidor si su reloj iba desfasado (la línea quedó a la hora de llegada). */
+  horaOriginal?: string | null;
 }
 
 const fmtTime = (iso: string): string => {
@@ -66,6 +68,11 @@ function LogLineRow({ line, clienteNombre }: { line: LogRowData; clienteNombre?:
       {open && (
         <div style={{ padding: '6px 12px 10px 24px', background: '#f6f8f8', display: 'flex', flexDirection: 'column', gap: 6 }}>
           <div style={{ color: 'var(--k-muted)' }}>Hilo: {line.hilo ?? '—'}</div>
+          {line.horaOriginal && (
+            <div style={{ color: '#a35c00' }}>
+              Hora que mandó el servidor: {line.horaOriginal} (su reloj iba desfasado; la línea se guardó a la hora de llegada).
+            </div>
+          )}
           <pre style={{ margin: 0, whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontSize: 12 }}>{line.mensaje}</pre>
           {line.excepcion && (
             <pre style={{ margin: 0, whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontSize: 11, color: '#b3261e', maxHeight: 360, overflow: 'auto' }}>

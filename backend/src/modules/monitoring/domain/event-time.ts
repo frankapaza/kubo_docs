@@ -8,9 +8,35 @@ import { PERU_UTC_OFFSET_MINUTES } from '../../../common/peru-month';
  * servidor del cliente va desfasado, el envío fallaría para siempre y el
  * appender reintentaría sin fin. Por eso lo que cae fuera se guarda con la
  * hora de recepción (y la original queda aparte, para no perder el dato).
+ *
+ * Hacia atrás la tolerancia es de 1 hora, no de 7 días (incidente del
+ * 27/11): Loki solo consulta su memoria para las últimas 3 h
+ * (`query_ingesters_within`), así que una línea con hora vieja quedaba
+ * invisible en la pantalla Logs. Un servidor con el reloj en hora de Lima
+ * pero la zona horaria mal puesta manda todo 5 o 6 h «atrasado».
  */
-export const MAX_EVENT_AGE_MS = 7 * 24 * 3600 * 1000;
+export const MAX_EVENT_AGE_MS = 60 * 60 * 1000;
 export const MAX_EVENT_FUTURE_MS = 5 * 60 * 1000;
+
+/**
+ * Atraso (+) o adelanto (−) en segundos del reloj del servidor que mandó el
+ * lote: mediana de (recepción − hora del evento) de los eventos con hora ISO
+ * válida. null si ninguno la trae. La mediana evita que un evento encolado
+ * mucho rato (reintentos) parezca un reloj desfasado.
+ */
+export function batchClockSkewSeconds(rawTimestamps: unknown[], receivedAt: Date): number | null {
+  const diffs = rawTimestamps
+    .filter((t): t is string => typeof t === 'string' && ISO_CON_ZONA.test(t))
+    .map((t) => Date.parse(t))
+    .filter((ms) => Number.isFinite(ms))
+    .map((ms) => (receivedAt.getTime() - ms) / 1000)
+    .sort((a, b) => a - b);
+  if (!diffs.length) return null;
+  const mid = Math.floor(diffs.length / 2);
+  const median = diffs.length % 2 ? diffs[mid] : (diffs[mid - 1] + diffs[mid]) / 2;
+  // Tope de INT con margen: un reloj con años de desfase no rompe la columna.
+  return Math.max(-2_000_000_000, Math.min(2_000_000_000, Math.round(median)));
+}
 
 /** Tope de la hora original que se conserva: es una cadena ajena, puede ser enorme. */
 const MAX_ORIGINAL_CHARS = 64;

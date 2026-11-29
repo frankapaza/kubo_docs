@@ -113,6 +113,7 @@ describe('LogsService.search', () => {
       excepcion: 'Boom',
       hilo: '7',
       propiedades: { a: 'b', n: '1' },
+      horaOriginal: null,
     });
     expect(lines[1]).toMatchObject({ clienteId: 12, sistemaId: 4, nivel: 'WARN' });
   });

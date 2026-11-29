@@ -20,6 +20,8 @@ export interface LogLineView {
   excepcion: string | null;
   hilo: string | null;
   propiedades: Record<string, string>;
+  /** Hora que mandó el servidor, cuando no se usó (reloj desfasado): la línea quedó a la hora de llegada. */
+  horaOriginal: string | null;
 }
 
 const DEFAULT_LIMIT = 200;
@@ -129,6 +131,7 @@ export class LogsService {
       excepcion: obj ? str(obj.excepcion) : null,
       hilo: obj ? str(obj.hilo) : null,
       propiedades: props,
+      horaOriginal: obj ? str(obj.tsOriginal) : null,
     };
   }
 }

@@ -70,3 +70,37 @@ describe('peruDay', () => {
     expect(peruDay(new Date('2026-11-08T05:00:00Z'))).toBe('2026-11-08');
   });
 });
+
+describe('resolveEventTime · reloj del servidor desfasado (incidente 27/11)', () => {
+  const recibido = new Date('2026-11-29T04:27:18Z');
+
+  it('un evento 5 h «atrasado» (hora de Lima marcada como UTC) se guarda a la hora de llegada, con el original', () => {
+    const r = resolveEventTime('2026-11-28T23:27:10.000Z', recibido);
+    expect(r.at).toEqual(recibido);
+    expect(r.original).toBe('2026-11-28T23:27:10.000Z');
+  });
+
+  it('la tolerancia hacia atrás queda dentro de lo que Loki sirve desde memoria (3 h)', () => {
+    expect(MAX_EVENT_AGE_MS).toBeLessThanOrEqual(3600e3);
+  });
+
+  it('un lote con unos minutos de demora (reintento del appender) conserva su hora', () => {
+    const r = resolveEventTime('2026-11-29T04:10:00.000Z', recibido);
+    expect(r.at.toISOString()).toBe('2026-11-29T04:10:00.000Z');
+    expect(r.original).toBeNull();
+  });
+});
+
+describe('batchClockSkewSeconds', () => {
+  const { batchClockSkewSeconds } = jest.requireActual('./event-time') as typeof import('./event-time');
+  const recibido = new Date('2026-11-29T04:27:18Z');
+
+  it('mide el atraso del reloj del servidor con la mediana del lote', () => {
+    expect(batchClockSkewSeconds(['2026-11-28T23:27:18.000Z', '2026-11-28T23:27:08.000Z', '2026-11-29T04:27:00.000Z'], recibido)).toBe(5 * 3600);
+  });
+
+  it('un reloj adelantado da un valor negativo; sin horas válidas, null', () => {
+    expect(batchClockSkewSeconds(['2026-11-29T04:37:18Z'], recibido)).toBe(-600);
+    expect(batchClockSkewSeconds(['no es fecha', 42, '2026-11-29 04:00'], recibido)).toBeNull();
+  });
+});

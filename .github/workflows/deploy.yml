@@ -204,7 +204,8 @@ jobs:
                      048_calidad_iso \
                      049_ejemplo_ce_ticket \
                      050_repo_proyecto \
-                     051_firmas_entregables; do
+                     051_firmas_entregables \
+                     052_desfase_reloj_logs; do
               echo "--- $m"
               sql_file "backend/sql/migrations/$m.sql"
             done

@@ -10,7 +10,7 @@ import {
 
 import { ClientsRepository } from '../../clients/clients.repository';
 import { TicketsRealtimeGateway } from '../../tickets/tickets-realtime.gateway';
-import { resolveEventTime } from '../domain/event-time';
+import { batchClockSkewSeconds, resolveEventTime } from '../domain/event-time';
 import { IngestBatch, IngestEvent, MAX_EVENTS_PER_BATCH, parseIngestBatch } from '../domain/ingest-batch';
 import { LiveLogLine } from '../domain/live-tail';
 import { isErrorLevel, LogLevel, meetsMinLevel } from '../domain/log-level';
@@ -213,7 +213,8 @@ export class IngestService {
     // Fallar aquí no justifica que el appender reenvíe el lote: es un dato de
     // pantalla y se refresca con el siguiente.
     try {
-      await this.installations.touchSource(inst.id, batch.aplicativo, batch.servidor, batch.appenderVersion, receivedAt);
+      const skew = batchClockSkewSeconds(batch.eventos.map((e) => e.ts), receivedAt);
+      await this.installations.touchSource(inst.id, batch.aplicativo, batch.servidor, batch.appenderVersion, receivedAt, skew);
     } catch (e) {
       this.log.warn(`No se pudo actualizar el origen de la instalación ${inst.id}: ${(e as Error)?.message ?? e}`);
     }

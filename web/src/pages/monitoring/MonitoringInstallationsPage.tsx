@@ -42,6 +42,13 @@ const KEY_STYLES: Record<KeyStatus, { bg: string; fg: string; label: string }> =
 /** La URL que se pega en log4net.config: sale del origen actual para valer en cualquier entorno. */
 const ingestUrl = () => `${window.location.origin}/api/v1/ingest/logs`;
 
+/** «5 h 2 min» a partir de segundos (valor absoluto). */
+function fmtSkew(sec: number): string {
+  const m = Math.round(Math.abs(sec) / 60);
+  const h = Math.floor(m / 60);
+  return h ? `${h} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`;
+}
+
 export default function MonitoringInstallationsPage() {
   const { user } = useAuth();
   if (!canManageLogInstallations(user)) {
@@ -264,6 +271,15 @@ function InstallationsAdmin() {
                           <div key={`${s.aplicativo}|${s.servidor}`} style={{ fontSize: 12 }}>
                             {s.aplicativo} · {s.servidor}
                             {s.appenderVersion && <span style={{ color: 'var(--k-muted)' }}> (v{s.appenderVersion})</span>}
+                            {s.clockSkewSeconds != null && Math.abs(s.clockSkewSeconds) >= 600 && (
+                              <div
+                                role="note"
+                                title="Los logs con la hora muy desfasada se guardan con la hora de llegada; la del servidor queda en el detalle de cada línea."
+                                style={{ color: '#a35c00', fontWeight: 600 }}
+                              >
+                                Reloj del servidor {s.clockSkewSeconds > 0 ? 'atrasado' : 'adelantado'} {fmtSkew(s.clockSkewSeconds)}: revise la hora y la zona horaria.
+                              </div>
+                            )}
                           </div>
                         ))}
                       </td>

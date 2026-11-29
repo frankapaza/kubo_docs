@@ -88,6 +88,7 @@ services:
       - ./backend/sql/migrations/049_ejemplo_ce_ticket.sql:/docker-entrypoint-initdb.d/044m_mig_049.sql:ro
       - ./backend/sql/migrations/050_repo_proyecto.sql:/docker-entrypoint-initdb.d/044n_mig_050.sql:ro
       - ./backend/sql/migrations/051_firmas_entregables.sql:/docker-entrypoint-initdb.d/044o_mig_051.sql:ro
+      - ./backend/sql/migrations/052_desfase_reloj_logs.sql:/docker-entrypoint-initdb.d/044p_mig_052.sql:ro
       # Seeds — van detrás de todas las migraciones, así que el seed se
       # renumera cada vez que entra una migración nueva.
       - ./backend/sql/seed_document_templates.sql:/docker-entrypoint-initdb.d/045_seed_templates.sql:ro

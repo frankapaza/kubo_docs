@@ -58,6 +58,8 @@ set -e
 # expediente por el MCP; aplicarla igual, a mano.
 # Migracion 051 (051_firmas_entregables): firmas de capacitacion y prototipos;
 # aplicarla igual, a mano.
+# Migracion 052 (052_desfase_reloj_logs): desfase del reloj de cada servidor
+# que envia logs; aplicarla igual, a mano.
 cd /home/kubo/kubo
 git pull
 docker compose build backend monitor-worker web

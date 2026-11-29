@@ -112,6 +112,7 @@ export interface LogLineView {
   excepcion: string | null;
   hilo: string | null;
   propiedades: Record<string, string>;
+  horaOriginal?: string | null;
 }
 
 export interface LogSearchParams {
@@ -162,7 +163,7 @@ export interface InstallationView {
   keyStatus: KeyStatus;
   keyCreatedAt: string | null;
   lastSeenAt: string | null;
-  sources: Array<{ aplicativo: string; servidor: string; appenderVersion: string | null; lastSeenAt: string }>;
+  sources: Array<{ aplicativo: string; servidor: string; appenderVersion: string | null; lastSeenAt: string; clockSkewSeconds?: number | null }>;
 }
 
 /** La clave en claro (`secret`) solo viaja en esta respuesta: no se vuelve a poder leer. */

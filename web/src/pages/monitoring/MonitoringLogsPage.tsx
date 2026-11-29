@@ -66,7 +66,7 @@ export default function MonitoringLogsPage() {
     () =>
       (search.data?.pages ?? []).flatMap((p) =>
         p.lines.map((l) => ({
-          key: l.id, ts: l.ts, nivel: l.nivel, clienteId: l.clienteId, aplicativo: l.aplicativo, servidor: l.servidor,
+          key: l.id, ts: l.ts, horaOriginal: l.horaOriginal ?? null, nivel: l.nivel, clienteId: l.clienteId, aplicativo: l.aplicativo, servidor: l.servidor,
           logger: l.logger, mensaje: l.mensaje, excepcion: l.excepcion, hilo: l.hilo, propiedades: l.propiedades,
         })),
       ),
