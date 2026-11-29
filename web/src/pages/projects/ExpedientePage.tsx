@@ -14,7 +14,7 @@ import {
   expedienteApi,
 } from '../../api/expediente.api';
 import { useAuth } from '../../auth/AuthContext';
-import { canLeadProject, canManageUsers } from '../../auth/permissions';
+import { canLeadProject } from '../../auth/permissions';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -149,29 +149,6 @@ export default function ExpedientePage() {
           </div>
         </div>
         <div className="flex flex-wrap items-start gap-2">
-        {project.workType && canManageUsers(user) && (
-          <Button
-            variant="secondary"
-            onClick={async () => {
-              const ok = await askConfirm({
-                title: 'Llenar con el ejemplo',
-                message:
-                  'Se redactan con datos reales del sistema de tickets los entregables que siguen pendientes (acta de inicio, plan, análisis, historias, arquitectura, manual de despliegue y cronograma). Lo que ya tiene versiones no se toca y todo queda en borrador para revisar.',
-                confirmText: 'Llenar',
-              });
-              if (!ok) return;
-              try {
-                const r = await expedienteApi.fillWithExample(projectId);
-                qc.invalidateQueries({ queryKey: key });
-                toast.success(r.filled.length ? `Redactados: ${r.filled.join(', ')}.` : 'No había entregables pendientes para llenar.');
-              } catch (e) {
-                toast.error(errorText(e, 'No se pudo llenar con el ejemplo.'));
-              }
-            }}
-          >
-            Llenar con el ejemplo del sistema de tickets
-          </Button>
-        )}
         {project.workType && (
           <Button variant="secondary" onClick={downloadZip} loading={zipping} icon={<DownloadIcon size={16} />}>
             Descargar expediente (.zip)

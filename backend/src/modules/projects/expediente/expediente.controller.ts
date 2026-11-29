@@ -35,7 +35,6 @@ import { ProjectsService } from '../projects.service';
 import { WORK_TYPES, WorkType, assertWorkType } from './deliverable-catalog';
 import { DELIVERABLE_UPLOAD_LIMITS, MAX_DELIVERABLE_BYTES } from './deliverable-files';
 import { ExpedienteService } from './expediente.service';
-import { ExampleProjectService } from './example-project.service';
 
 export class SetWorkTypeDto {
   @IsIn(WORK_TYPES as unknown as string[])
@@ -98,29 +97,6 @@ function noteOf(raw: unknown): string | null {
  * dentro de ese proyecto: no se llega al de otro proyecto cambiando el id.
  * Aprobar, firmar, «no aplica» y el tipo de trabajo son de quien dirige el proyecto.
  */
-/** Proyecto de ejemplo (solo administradores): el sistema de tickets documentado con la metodología. */
-@Controller('example-projects')
-@UseGuards(JwtAuthGuard, StaffOnlyGuard, RolesGuard)
-export class ExampleProjectController {
-  constructor(
-    private readonly example: ExampleProjectService,
-    private readonly projects: ProjectsService,
-  ) {}
-
-  @Post('tickets')
-  @Roles('ADMIN')
-  create(@CurrentUser() user: AuthUser) {
-    return this.example.create(user.id);
-  }
-
-  /** Llena el expediente de un proyecto existente con el ejemplo (solo lo pendiente). */
-  @Post('tickets/fill/:projectId')
-  @Roles('ADMIN')
-  async fill(@CurrentUser() user: AuthUser, @Param('projectId', ParseIntPipe) projectId: number) {
-    return this.example.fill(await this.projects.findByIdForUser(projectId, user), user.id);
-  }
-}
-
 @Controller('projects/:projectId/expediente')
 @UseGuards(JwtAuthGuard, StaffOnlyGuard, RolesGuard)
 export class ExpedienteController {
