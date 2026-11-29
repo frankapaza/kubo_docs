@@ -1,5 +1,7 @@
 import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
 
+import { DeliverableStatus } from '../projects/expediente/deliverable-catalog';
+
 import { AuthUser } from '../../common/decorators/current-user.decorator';
 import { DeliverableDocumentService } from '../projects/expediente/deliverable-document.service';
 import { ExpedienteService } from '../projects/expediente/expediente.service';
@@ -8,10 +10,7 @@ import { ProjectsService } from '../projects/projects.service';
 import { DevPrincipal } from './dev-keys.service';
 
 /** Estados en los que Claude puede redactar: nunca en revisión, aprobado, firmado ni «no aplica». */
-const WRITABLE = ['PENDIENTE', 'BORRADOR'];
-
-/** Imagen de evidencia en base64 (captura de pruebas, diagrama). Igual tope que la web. */
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const WRITABLE: readonly DeliverableStatus[] = ['PENDIENTE', 'BORRADOR'];
 
 /** Marca en el historial que el cambio vino del conector, no de la web. */
 const VIA = '(vía Claude)';
@@ -79,6 +78,13 @@ export class DevExpedienteService {
     deliverableId: number,
     input: { secciones?: unknown; baseVersion?: string | null; nota?: string | null },
   ) {
+    const baseVersion = String(input.baseVersion ?? '').trim();
+    if (!/^\d+\.\d+$/.test(baseVersion)) {
+      throw new BadRequestException({
+        code: 'BAD_INPUT',
+        message: 'Falta «baseVersion»: usa la que mostró ver_entregable, para no pisar lo que otra persona haya guardado.',
+      });
+    }
     const project = await this.project(dev);
     const current = await this.docs.getDocument(project, deliverableId);
     this.assertWritable(current.deliverable.status);
@@ -94,38 +100,38 @@ export class DevExpedienteService {
     const byKey = new Map(incoming.map((s) => [s.key, s.body]));
     const merged = current.sections.map((s) => ({ key: s.key, num: s.num, title: s.title, body: byKey.get(s.key) ?? s.body }));
     const note = [VIA, String(input.nota ?? '').trim().slice(0, 500)].filter(Boolean).join(' ');
-    await this.expediente.saveDocument(project, deliverableId, merged, input.baseVersion ?? current.baseVersion, note, dev.userId);
+    await this.expediente.saveDocument(project, deliverableId, merged, baseVersion, note, dev.userId, WRITABLE);
     return this.documento(dev, deliverableId);
   }
 
+  /** La imagen llega como archivo (multipart, tras la guarda); su contenido lo valida addAttachment (PNG/JPEG, 5 MB). */
   async adjuntarImagen(
     dev: DevPrincipal,
     deliverableId: number,
-    input: { seccion?: string; leyenda?: string | null; base64?: string; ubicacion?: string },
+    input: { seccion?: string; leyenda?: string | null; ubicacion?: string },
+    file: { buffer: Buffer } | undefined,
   ) {
+    if (!file?.buffer?.length) throw new BadRequestException({ code: 'BAD_INPUT', message: 'Falta la imagen en el campo «file».' });
     const project = await this.project(dev);
     const current = await this.docs.getDocument(project, deliverableId);
     this.assertWritable(current.deliverable.status);
-    const raw = String(input.base64 ?? '').replace(/^data:[^;]+;base64,/, '');
-    if (!raw) throw new BadRequestException({ code: 'BAD_INPUT', message: 'Falta la imagen en base64.' });
-    if (raw.length > Math.ceil((MAX_IMAGE_BYTES * 4) / 3) + 4) {
-      throw new BadRequestException({ code: 'BAD_INPUT', message: 'La imagen supera 5 MB.' });
+    const seccion = String(input.seccion ?? '').trim();
+    if (!current.sections.some((s) => s.key === seccion)) {
+      throw new BadRequestException({ code: 'BAD_INPUT', message: `La sección «${seccion}» no existe en este documento. Usa una key de ver_entregable.` });
     }
-    const buffer = Buffer.from(raw, 'base64');
-    const saved = await this.docs.addAttachment(
+    return this.docs.addAttachment(
       project,
       deliverableId,
-      { sectionKey: String(input.seccion ?? ''), place: input.ubicacion, caption: input.leyenda ?? null },
-      { buffer },
+      { sectionKey: seccion, place: input.ubicacion, caption: input.leyenda ?? null },
+      { buffer: file.buffer },
       dev.userId,
     );
-    return saved;
   }
 
   // ------------------------------------------------------------ apoyo
 
   private assertWritable(status: string) {
-    if (!WRITABLE.includes(status)) {
+    if (!WRITABLE.includes(status as DeliverableStatus)) {
       throw new ConflictException({
         code: 'INVALID_STATE',
         message: 'Este entregable está en revisión, aprobado, firmado o marcado «no aplica»: desde Claude solo se redactan borradores. Si hay que cambiarlo, que alguien lo reabra en la web.',

@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Post, Put, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseIntPipe, Post, Put, Req, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 
 import { DevExpedienteService } from './dev-expediente.service';
 import { DevKeyGuard, DevRequest } from './dev-key.guard';
@@ -32,12 +33,15 @@ export class DevExpedienteController {
     return this.expediente.guardar(req.dev!, id, body ?? {});
   }
 
+  /** Multipart (campo «file»): el interceptor corre después de la guarda, así nadie sin clave sube 5 MB. */
   @Post(':id/imagenes')
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 5 * 1024 * 1024 } }))
   imagen(
     @Req() req: DevRequest,
     @Param('id', ParseIntPipe) id: number,
-    @Body() body: { seccion?: string; leyenda?: string | null; base64?: string; ubicacion?: string },
+    @UploadedFile() file: Express.Multer.File | undefined,
+    @Body() body: { seccion?: string; leyenda?: string | null; ubicacion?: string },
   ) {
-    return this.expediente.adjuntarImagen(req.dev!, id, body ?? {});
+    return this.expediente.adjuntarImagen(req.dev!, id, body ?? {}, file);
   }
 }

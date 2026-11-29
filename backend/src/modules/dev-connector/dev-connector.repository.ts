@@ -88,7 +88,7 @@ export class DevConnectorRepository {
   async findPrincipalByFingerprint(fingerprint: string): Promise<PrincipalRow | null> {
     const rows: Array<Record<string, unknown>> = await this.keys.query(
       `SELECT k.id AS keyId, k.user_id AS userId, u.full_name AS userName, u.role AS userRole,
-              r.id AS repoId, r.github_full_name AS repoFullName, r.project_id AS projectId,
+              r.id AS repoId, r.github_full_name AS repoFullName, p.id AS projectId,
               cs.id AS clientSystemId, cs.client_id AS clientId,
               c.razon_social AS clientName, s.name AS systemName,
               k.last_used_at AS lastUsedAt
@@ -98,6 +98,8 @@ export class DevConnectorRepository {
          JOIN systems s         ON s.id = cs.system_id
          JOIN clients c         ON c.id = cs.client_id
          JOIN users u           ON u.id = k.user_id
+         -- El proyecto vinculado vale solo mientras siga siendo del mismo cliente (y exista).
+         LEFT JOIN projects p   ON p.id = r.project_id AND p.client_id = cs.client_id
         WHERE k.key_fingerprint = ?
           AND k.revoked_at IS NULL
           AND r.is_active = 1 AND cs.is_active = 1 AND u.is_active = 1
