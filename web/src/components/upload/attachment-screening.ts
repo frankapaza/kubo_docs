@@ -206,7 +206,18 @@ function stamp(now: Date): string {
 export function filesFromClipboard(clipboard: DataTransfer | null, now: Date): File[] {
   if (!clipboard) return [];
 
-  return Array.from(clipboard.files).map((file) => {
+  // Casi todos los navegadores llenan `files`; algunos (Safari en iPad, ciertos
+  // orígenes como apps de Office) solo dejan la imagen en `items`. Sin este
+  // respaldo, Ctrl+V no hacía nada y había que guardar la captura y subirla.
+  let files = Array.from(clipboard.files ?? []);
+  if (files.length === 0 && clipboard.items) {
+    files = Array.from(clipboard.items)
+      .filter((item) => item.kind === 'file')
+      .map((item) => item.getAsFile())
+      .filter((file): file is File => file !== null);
+  }
+
+  return files.map((file) => {
     const name = nameForPastedFile(file, now);
     if (name === file.name) return file;
     return new File([file], name, { type: file.type, lastModified: file.lastModified });
