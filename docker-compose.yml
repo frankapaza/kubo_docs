@@ -126,6 +126,8 @@ services:
       - ./backend/sql/migrations/052_desfase_reloj_logs.sql:/docker-entrypoint-initdb.d/052_desfase_reloj_logs.sql:ro
       # La 053: mediciones de ruta tipo WinMTR desde la sonda de oficina.
       - ./backend/sql/migrations/053_ruta_winmtr.sql:/docker-entrypoint-initdb.d/053_ruta_winmtr.sql:ro
+      # La 054: plantillas de aviso de tickets en «usted» y pies fieles al correo entrante.
+      - ./backend/sql/migrations/054_plantillas_usted.sql:/docker-entrypoint-initdb.d/054_plantillas_usted.sql:ro
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p$$MYSQL_ROOT_PASSWORD"]
       interval: 10s

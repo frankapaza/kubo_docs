@@ -62,6 +62,8 @@ set -e
 # que envia logs; aplicarla igual, a mano.
 # Migracion 053 (053_ruta_winmtr): mediciones de ruta tipo WinMTR desde la
 # sonda de oficina; aplicarla igual, a mano.
+# Migracion 054 (054_plantillas_usted): plantillas de aviso de tickets en
+# usted y pies fieles al correo entrante; aplicarla igual, a mano.
 cd /home/kubo/kubo
 git pull
 docker compose build backend monitor-worker web
