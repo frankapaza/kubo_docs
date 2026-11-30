@@ -1,0 +1,26 @@
+{
+  "name": "kubo-devdocs-mcp",
+  "version": "0.3.0",
+  "private": true,
+  "description": "MCP de Kubo DevDocs: los tickets y requerimientos del cliente-sistema del repo, para Claude Code.",
+  "type": "module",
+  "bin": {
+    "kubo-devdocs-mcp": "dist/index.js"
+  },
+  "main": "dist/index.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test \"dist/test/*.test.js\""
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.6",
+    "typescript": "7.0.2"
+  }
+}
