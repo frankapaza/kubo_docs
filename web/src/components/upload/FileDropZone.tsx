@@ -70,6 +70,15 @@ export interface FileDropZoneProps {
 
 const DEFAULT_MAX_FILES = 10;
 
+/** ¿Es un campo donde se escribe texto? (no un botón, un selector ni una casilla). */
+function isTextEntry(element: Element): boolean {
+  if (element instanceof HTMLTextAreaElement) return true;
+  if (element instanceof HTMLInputElement) {
+    return !['button', 'checkbox', 'radio', 'file', 'submit', 'reset', 'image', 'range', 'color'].includes(element.type);
+  }
+  return element instanceof HTMLElement && element.isContentEditable;
+}
+
 export function FileDropZone({
   files,
   onFilesChange,
@@ -247,20 +256,34 @@ export function FileDropZone({
    * tiene el cursor al pegar una captura casi nunca es este componente: es el
    * `<textarea>` del mensaje, que vive fuera y llega por `pasteScope`.
    *
-   * Aun así no se acepta cualquier pegado de la página: solo los que ocurren
-   * dentro de la zona, dentro del ámbito declarado, o con el foco en el propio
-   * documento (nadie escribiendo en otro sitio). Sin ese filtro, pegar una
-   * imagen en un buscador de la misma pantalla la adjuntaría al ticket.
+   * Se acepta el pegado cuando el cursor está dentro de la zona, del ámbito
+   * declarado, del mismo formulario o diálogo que la zona (el asunto, el
+   * selector de sistema…), o en cualquier sitio donde no se escribe (un botón,
+   * el panel del ticket, el documento). Antes solo valían la zona, el ámbito y
+   * el documento: con el foco en el selector de sistema o en un botón, Ctrl+V
+   * no hacía nada y había que guardar la captura y subirla.
+   *
+   * Lo único que se ignora es pegar en **otro campo de escritura ajeno** a este
+   * formulario: sin ese filtro, pegar una imagen en un buscador de la misma
+   * pantalla la adjuntaría al ticket.
    */
   useEffect(() => {
     if (disabled) return;
 
     const handler = (event: ClipboardEvent) => {
-      const target = event.target as Node | null;
-      const inZone = !!target && !!zoneRef.current?.contains(target);
+      const target = event.target instanceof Element ? event.target : null;
+      const zone = zoneRef.current;
+      if (!zone || !zone.isConnected) return;
+
+      const inZone = !!target && zone.contains(target);
       const inScope = !!target && !!pasteScope?.current?.contains(target);
-      const nowhereInParticular = target === document.body || target === document.documentElement;
-      if (!inZone && !inScope && !nowhereInParticular) return;
+      const container = zone.closest('form, [role="dialog"]');
+      const inSameContainer = !!target && !!container?.contains(target);
+      const typingElsewhere = !!target && isTextEntry(target);
+      // Otro diálogo abierto encima (p. ej. «Resolver») no le pasa sus pegados a esta zona.
+      const targetDialog = target?.closest('[role="dialog"]') ?? null;
+      const inOtherDialog = !!targetDialog && targetDialog !== container && !targetDialog.contains(zone);
+      if (!inZone && !inScope && !inSameContainer && (typingElsewhere || inOtherDialog)) return;
 
       const pasted = filesFromClipboard(event.clipboardData, new Date());
       if (pasted.length === 0) return;
