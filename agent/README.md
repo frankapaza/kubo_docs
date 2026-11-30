@@ -46,10 +46,19 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1      # genera agent\publish
 1. Confirme que existe la autorización escrita del cliente.
 2. En la web: **Monitoreo → Sondas → Agentes**, elija el servidor, emita su token y cópielo (se muestra una sola vez).
 3. Copie `kubo-agent.exe` (de `agent\publish\`) al servidor, en cualquier carpeta.
-4. Ábralo con **doble clic**, acepte el permiso de administrador y pegue el token. El programa copia el ejecutable a `C:\Program Files\KUBO\Agent\`, guarda la configuración con el token protegido con DPAPI, crea (o actualiza) el servicio `KuboAgent` como LocalSystem con reinicio ante fallos y lo inicia. El token no pasa por la línea de órdenes ni queda en ningún archivo a la vista.
+4. Ábralo con **doble clic**, acepte el permiso de administrador y pegue el token **una sola vez** (clic derecho o Ctrl+V) y pulse Enter. Se ve un asterisco por cada carácter: un token completo mide 47. El instalador revisa la forma del token (avisa si se pegó dos o más veces) y lo **comprueba con la central** enviando una muestra; si la central lo rechaza, lo dice y pide otro. Después copia el ejecutable a `C:\Program Files\KUBO\Agent\`, guarda la configuración con el token protegido con DPAPI, crea (o actualiza) el servicio `KuboAgent` como LocalSystem con reinicio ante fallos y lo inicia. El token no pasa por la línea de órdenes ni queda en ningún archivo a la vista.
 5. Puede borrar el `.exe` que copió. En uno o dos minutos el servidor aparece con datos en **Monitoreo → Servidores**.
 
-Desde una consola de administrador también vale `kubo-agent install` (con `--central <url>` para otra central) y, para quitarlo, `kubo-agent uninstall`.
+## Cambiar el token, actualizar o desinstalar (doble clic)
+
+Si el agente ya está instalado, al abrir `kubo-agent.exe` con doble clic aparece un menú:
+
+1. **Cambiar el token**: pide el token nuevo, lo comprueba con la central, lo guarda y reinicia el servicio. Sirve si el token se pegó mal, se filtró o se emitió uno nuevo.
+2. **Actualizar el agente a esta versión**: copia el ejecutable nuevo y reinicia el servicio con el mismo token.
+3. **Desinstalar**: pide confirmación, detiene y elimina el servicio y borra el agente, su configuración y el token. Después revoque el token en la web.
+4. **Salir** sin cambiar nada.
+
+Desde una consola de administrador también valen `kubo-agent install` (con `--central <url>` para otra central), `kubo-agent token` y `kubo-agent uninstall`.
 
 ## Instalar con script (alternativa)
 

@@ -11,8 +11,8 @@ namespace KuboAgent;
 /// <list type="bullet">
 /// <item><c>configure --central &lt;url&gt; --token &lt;kma_…&gt;</c>: escribe <c>%ProgramData%\KUBO\Agent\agent.json</c> (lo llama <c>install-kubo-agent.ps1</c>).</item>
 /// <item><c>once [servicio…]</c>: toma una muestra y la imprime en JSON; no envía nada (diagnóstico).</item>
-/// <item>sin argumentos: como servicio de Windows corre el agente; abierto con doble clic, instala (<see cref="Installer"/>).</item>
-/// <item><c>install [--central url]</c> / <c>uninstall</c>: instala o quita el servicio <c>KuboAgent</c>.</item>
+/// <item>sin argumentos: como servicio de Windows corre el agente; abierto con doble clic, instala o, si ya está instalado, ofrece cambiar el token, actualizar o desinstalar (<see cref="Installer"/>).</item>
+/// <item><c>install [--central url]</c> / <c>token</c> / <c>uninstall</c>: instala, cambia el token o quita el servicio <c>KuboAgent</c>.</item>
 /// <item><c>run</c>: corre el agente en la consola (diagnóstico).</item>
 /// </list>
 /// </summary>
@@ -28,13 +28,18 @@ public static class Program
             // Abierto con doble clic (no como servicio): se instala.
             return Microsoft.Extensions.Hosting.WindowsServices.WindowsServiceHelpers.IsWindowsService()
                 ? await RunServiceAsync().ConfigureAwait(false)
-                : Installer.Install([]);
+                : Installer.Start([]);
         }
 
         switch (args[0].ToLowerInvariant())
         {
+            case "menu":
+                // Doble clic ya elevado (lo relanza el propio instalador con «Ejecutar como administrador»).
+                return Installer.Start(args[1..]);
             case "install":
                 return Installer.Install(args[1..]);
+            case "token":
+                return Installer.ChangeToken(args[1..]);
             case "uninstall":
                 return Installer.Uninstall();
             case "run":
@@ -134,7 +139,7 @@ public static class Program
         }
     }
 
-    private static SampleBuilder NewSampleBuilder(CpuReader cpu, ILogger<SampleBuilder>? logger) => new(
+    internal static SampleBuilder NewSampleBuilder(CpuReader cpu, ILogger<SampleBuilder>? logger) => new(
         AgentInfo.Version,
         cpu,
         new MemoryReader(),
@@ -219,7 +224,10 @@ public static class Program
         w.WriteLine($"kubo-agent {AgentInfo.Version}: agente de servidor de KUBO Monitoreo.");
         w.WriteLine();
         w.WriteLine("  kubo-agent   (doble clic)  o  kubo-agent install [--central <https://...>]");
-        w.WriteLine("      Instala el servicio KuboAgent: pide permisos de administrador y el token kma_.");
+        w.WriteLine("      Instala el servicio KuboAgent: pide permisos de administrador y el token kma_, y lo comprueba con la central.");
+        w.WriteLine("      Si ya está instalado, ofrece cambiar el token, actualizar o desinstalar.");
+        w.WriteLine("  kubo-agent token");
+        w.WriteLine("      Cambia el token del agente ya instalado (lo comprueba con la central antes de guardarlo).");
         w.WriteLine("  kubo-agent uninstall");
         w.WriteLine("      Detiene y elimina el servicio, la configuración y el token.");
         w.WriteLine("  kubo-agent run");
