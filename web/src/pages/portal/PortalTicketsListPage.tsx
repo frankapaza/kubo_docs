@@ -101,7 +101,7 @@ export default function PortalTicketsListPage() {
         <div>
           <h1 className="text-xl font-bold text-slate-900">Mis tickets</h1>
           <p className="text-sm text-slate-500 mt-1">
-            Consulta el estado de tus solicitudes de soporte.
+            Consulte el estado de sus solicitudes de soporte.
           </p>
         </div>
         <Button variant="primary" icon={<PlusIcon size={16} />} onClick={() => setDialogOpen(true)}>
@@ -121,8 +121,8 @@ export default function PortalTicketsListPage() {
         {!loading && !error && tickets.length === 0 && (
           <EmptyState
             icon={<InboxIcon size={22} />}
-            title="Todavía no tienes tickets"
-            description="Cuando necesites soporte, crea un ticket y podrás seguir aquí su avance."
+            title="Todavía no tiene tickets"
+            description="Cuando necesite soporte, cree un ticket y podrá seguir aquí su avance."
             action={
               <Button variant="primary" icon={<PlusIcon size={16} />} onClick={() => setDialogOpen(true)}>
                 Crear el primero

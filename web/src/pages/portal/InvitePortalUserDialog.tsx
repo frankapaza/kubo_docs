@@ -33,7 +33,7 @@ function toErrorList(e: any): string[] {
   if (typeof data?.message === 'string' && data.message.length > 0) {
     return [data.message];
   }
-  return ['No se pudo enviar la invitación. Inténtalo de nuevo.'];
+  return ['No se pudo enviar la invitación. Inténtelo de nuevo.'];
 }
 
 export default function InvitePortalUserDialog({ open, onCancel, onInvited }: Props) {
@@ -163,7 +163,7 @@ export default function InvitePortalUserDialog({ open, onCancel, onInvited }: Pr
           Invitar a alguien de mi equipo
         </h2>
         <p className="text-sm text-slate-500 mt-1">
-          Le mandaremos un correo para que elija su propia contraseña. Tú no tienes que teclearla
+          Le mandaremos un correo para que elija su propia contraseña. Usted no tiene que escribirla
           ni conocerla.
         </p>
 

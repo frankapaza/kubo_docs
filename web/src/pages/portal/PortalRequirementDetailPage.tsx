@@ -209,8 +209,8 @@ function ProvideDetailCard({
     } catch (e: any) {
       setError(
         e?.response?.status === 403
-          ? 'Solo el administrador de tu empresa en el portal puede completar el requerimiento.'
-          : e?.response?.data?.message ?? 'No se pudo enviar el detalle. Inténtalo de nuevo.',
+          ? 'Solo el administrador de su empresa en el portal puede completar el requerimiento.'
+          : e?.response?.data?.message ?? 'No se pudo enviar el detalle. Inténtelo de nuevo.',
       );
     } finally {
       inFlight.current = false;
@@ -225,7 +225,7 @@ function ProvideDetailCard({
       <div>
         <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">Necesitamos más detalle</p>
         <p className="mt-1 whitespace-pre-wrap text-sm text-amber-900">
-          {requirement.pendingQuestion ?? 'Completa el requerimiento con más detalle para poder evaluarlo.'}
+          {requirement.pendingQuestion ?? 'Complete el requerimiento con más detalle para poder evaluarlo.'}
         </p>
       </div>
       {error && (

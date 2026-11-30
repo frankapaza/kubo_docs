@@ -267,7 +267,7 @@ export default function PortalThreadComposer({
         value={body}
         disabled={sending}
         onChange={(event) => setBody(event.target.value)}
-        placeholder="Cuéntanos qué ha pasado o responde a lo que te hemos preguntado."
+        placeholder="Cuéntenos qué ha pasado o responda a lo que le hemos preguntado."
         className="mt-3 w-full resize-y rounded-lg border border-slate-300 bg-white p-3 text-[13px] leading-relaxed text-slate-800 focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-300 disabled:opacity-60"
       />
 
@@ -303,7 +303,7 @@ export default function PortalThreadComposer({
           data-resulting-status={resultingStatus}
           className="mt-3 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-[13px] text-emerald-900"
         >
-          Recibimos tu mensaje. El ticket está ahora en «{STATUS_LABELS[resultingStatus]}».
+          Recibimos su mensaje. El ticket está ahora en «{STATUS_LABELS[resultingStatus]}».
         </p>
       )}
 
@@ -328,7 +328,7 @@ export default function PortalThreadComposer({
       <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
         {!ready && (
           <span className="text-[11px] text-slate-500">
-            Escribe el mensaje para poder enviarlo: un adjunto no viaja solo.
+            Escriba el mensaje para poder enviarlo: un adjunto no viaja solo.
           </span>
         )}
         <Button type="button" disabled={!ready || sending} onClick={() => void send()}>
@@ -352,13 +352,13 @@ function describePostError(error: unknown): PostFailure {
   // El único caso en el que **no** se puede afirmar que no se envió nada.
   if (error instanceof TimeoutError) return TIMEOUT_FAILURE;
 
-  const headline = 'No se envió tu mensaje.';
+  const headline = 'No se envió su mensaje.';
 
   if (axios.isAxiosError(error)) {
     if (!error.response) {
       return {
         headline,
-        detail: 'No se pudo contactar con el servidor. Comprueba tu conexión e inténtalo de nuevo.',
+        detail: 'No se pudo contactar con el servidor. Compruebe su conexión e inténtelo de nuevo.',
       };
     }
     const body: unknown = error.response.data;
@@ -370,5 +370,5 @@ function describePostError(error: unknown): PostFailure {
       return { headline, detail: (body as { message: string }).message };
     }
   }
-  return { headline, detail: 'No se pudo enviar el mensaje. Inténtalo de nuevo.' };
+  return { headline, detail: 'No se pudo enviar el mensaje. Inténtelo de nuevo.' };
 }

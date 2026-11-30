@@ -70,7 +70,7 @@ export default function PortalAcceptInvitationPage() {
         if (!cancelled) {
           setPreviewError(
             err?.response?.data?.message ??
-              'El enlace no es válido o ha caducado. Pide a quien te invitó que te mande uno nuevo.',
+              'El enlace no es válido o ha caducado. Pida a quien lo invitó que le envíe uno nuevo.',
           );
         }
       })
@@ -118,7 +118,7 @@ export default function PortalAcceptInvitationPage() {
       if (alive.current) {
         setError(
           err?.response?.data?.message ??
-            'No se pudo completar el alta. Inténtalo de nuevo en unos minutos.',
+            'No se pudo completar el alta. Inténtelo de nuevo en unos minutos.',
         );
       }
     } finally {
@@ -150,7 +150,7 @@ export default function PortalAcceptInvitationPage() {
   if (previewLoading) {
     return (
       <div className="min-h-screen bg-slate-100 flex items-center justify-center p-6">
-        <p className="text-slate-500 text-sm">Comprobando tu invitación…</p>
+        <p className="text-slate-500 text-sm">Comprobando su invitación…</p>
       </div>
     );
   }
@@ -186,8 +186,8 @@ export default function PortalAcceptInvitationPage() {
           <h1 className="text-xl font-bold text-slate-800">Hola, {preview.fullName}</h1>
           <p className="text-slate-500 text-sm mt-1">
             {preview.clientName
-              ? `Te invitaron a unirte al portal de ${preview.clientName}. Elige tu contraseña para entrar.`
-              : 'Elige tu contraseña para entrar al portal.'}
+              ? `Lo invitaron a unirse al portal de ${preview.clientName}. Elija su contraseña para entrar.`
+              : 'Elija su contraseña para entrar al portal.'}
           </p>
         </div>
 
@@ -226,11 +226,11 @@ export default function PortalAcceptInvitationPage() {
         {error && <p className="text-sm text-red-600">{error}</p>}
 
         <Button type="submit" disabled={busy} className="w-full">
-          {busy ? 'Creando tu cuenta…' : 'Crear mi cuenta'}
+          {busy ? 'Creando su cuenta…' : 'Crear mi cuenta'}
         </Button>
 
         <p className="text-xs text-slate-400 text-center">
-          ¿Ya tienes cuenta? <Link className="underline" to="/portal/login">Inicia sesión</Link>
+          ¿Ya tiene cuenta? <Link className="underline" to="/portal/login">Inicie sesión</Link>
         </p>
       </form>
     </div>

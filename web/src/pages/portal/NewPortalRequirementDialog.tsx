@@ -37,7 +37,7 @@ function toErrorList(e: any): string[] {
   if (typeof data?.message === 'string' && data.message.length > 0) {
     return [data.message];
   }
-  return ['No se pudo crear el requerimiento. Inténtalo de nuevo.'];
+  return ['No se pudo crear el requerimiento. Inténtelo de nuevo.'];
 }
 
 export default function NewPortalRequirementDialog({ open, onCancel, onCreated }: Props) {
@@ -135,8 +135,8 @@ export default function NewPortalRequirementDialog({ open, onCancel, onCreated }
     if (!canSubmit) {
       setErrors(
         tooLong
-          ? ['El texto es demasiado largo: resúmelo y adjunta el detalle como documento.']
-          : [`Completa el título y: ${missing.join(', ')}.`],
+          ? ['El texto es demasiado largo: resúmalo y adjunte el detalle como documento.']
+          : [`Complete el título y: ${missing.join(', ')}.`],
       );
       return;
     }
@@ -161,7 +161,7 @@ export default function NewPortalRequirementDialog({ open, onCancel, onCreated }
       const failed = files.length ? await uploadRequirementFiles(created.id, files) : [];
       if (failed.length) {
         toast.warning(
-          `El requerimiento se envió, pero no se pudo subir: ${failed.map((f) => `${f.name} (${f.reason})`).join('; ')}. Puedes adjuntarlos desde su detalle.`,
+          `El requerimiento se envió, pero no se pudo subir: ${failed.map((f) => `${f.name} (${f.reason})`).join('; ')}. Puede adjuntarlos desde su detalle.`,
         );
       }
       if (!alive.current) return;
@@ -192,7 +192,7 @@ export default function NewPortalRequirementDialog({ open, onCancel, onCreated }
           Pedir un requerimiento
         </h2>
         <p className="text-sm text-slate-500 mt-1">
-          Cuéntanos qué necesitas con el mayor detalle posible: mientras más claro, más rápido lo evaluamos y te
+          Cuéntenos qué necesita con el mayor detalle posible: mientras más claro, más rápido lo evaluamos y le
           decimos cuándo se compromete. Los campos con * son obligatorios.
         </p>
 
@@ -226,7 +226,7 @@ export default function NewPortalRequirementDialog({ open, onCancel, onCreated }
               maxLength={PORTAL_REQUIREMENT_TITLE_MAX_LENGTH}
               disabled={busy}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Resumen breve de lo que necesitas"
+              placeholder="Resumen breve de lo que necesita"
             />
             <p className="mt-1 text-right text-xs text-slate-400">
               {title.length}/{PORTAL_REQUIREMENT_TITLE_MAX_LENGTH}
@@ -245,7 +245,7 @@ export default function NewPortalRequirementDialog({ open, onCancel, onCreated }
           <RequirementFilePicker id="portal-requirement-files" files={files} onChange={setFiles} disabled={busy} />
           {tooLong && (
             <p className="text-xs text-red-600">
-              El texto supera los {PORTAL_REQUIREMENT_DESCRIPTION_MAX_LENGTH} caracteres: resúmelo.
+              El texto supera los {PORTAL_REQUIREMENT_DESCRIPTION_MAX_LENGTH} caracteres: resúmalo.
             </p>
           )}
         </div>

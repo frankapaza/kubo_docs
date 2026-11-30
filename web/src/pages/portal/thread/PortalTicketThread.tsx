@@ -190,7 +190,7 @@ export default function PortalTicketThread({
                 // escribir el primero justo encima del aviso que dice que ya no
                 // se puede: dos frases seguidas que se contradicen.
                 'Este ticket se cerró sin ningún mensaje en la conversación.'
-              : 'Todavía no hay mensajes. El primero que escribas abre la conversación con soporte.'}
+              : 'Todavía no hay mensajes. El primero que escriba abre la conversación con soporte.'}
           </p>
         ) : (
           <ol className="flex flex-col gap-3">
@@ -206,7 +206,7 @@ export default function PortalTicketThread({
         {closed ? (
           <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
             Este ticket está cerrado y su conversación no admite mensajes nuevos. Si el problema
-            vuelve, crea un ticket nuevo desde «Mis tickets».
+            vuelve, cree un ticket nuevo desde «Mis tickets».
           </p>
         ) : (
           <PortalThreadComposer

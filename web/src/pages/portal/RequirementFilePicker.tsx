@@ -81,7 +81,7 @@ export default function RequirementFilePicker({ files, onChange, disabled, id }:
         }`}
       >
         <p className="text-slate-600">
-          Arrastra aquí capturas de pantalla, Word o PDF, o{' '}
+          Arrastre aquí capturas de pantalla, Word o PDF, o{' '}
           <button
             type="button"
             className="font-semibold text-kubo-primary underline disabled:opacity-50"
