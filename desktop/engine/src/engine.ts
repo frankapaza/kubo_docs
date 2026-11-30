@@ -729,7 +729,8 @@ export class Engine {
           break;
         } catch (err) {
           this.log.warn(`No se pudo enviar la medición de ruta ${t.id} (intento ${attempt}): ${errMsg(err)}`);
-          if (attempt < 3) await new Promise((r) => setTimeout(r, this.traceRetryMs));
+          // Con el reloj del motor (no el del sistema): así las pruebas lo controlan sin depender de la velocidad de la máquina.
+          if (attempt < 3) await new Promise<void>((r) => this.clock.setTimeout(r, this.traceRetryMs));
         }
       }
       this.tracing.delete(t.id);

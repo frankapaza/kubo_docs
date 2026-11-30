@@ -92,7 +92,7 @@ export default function PortalRequirementsListPage() {
         <div>
           <h1 className="text-xl font-bold text-slate-900">Mis requerimientos</h1>
           <p className="text-sm text-slate-500 mt-1">
-            Sigue el avance de lo que le has pedido construir a nuestro equipo.
+            Siga el avance de lo que le ha pedido construir a nuestro equipo.
           </p>
         </div>
         {/*
@@ -122,8 +122,8 @@ export default function PortalRequirementsListPage() {
             icon={<FileTextIcon size={22} />}
             title={
               clientUser?.isAdmin
-                ? 'Todavía no has pedido ningún requerimiento.'
-                : 'Tu empresa todavía no ha pedido ningún requerimiento. Puede hacerlo el administrador de tu cuenta.'
+                ? 'Todavía no ha pedido ningún requerimiento.'
+                : 'Su empresa todavía no ha pedido ningún requerimiento. Puede hacerlo el administrador de su cuenta.'
             }
             action={
               clientUser?.isAdmin ? (

@@ -87,6 +87,8 @@ class FakeCentral implements CentralApi {
       throw new Error('connect ECONNREFUSED');
     }
     this.routeResults.push({ id, result });
+    // Como la central real: una medición con resultado ya no se vuelve a entregar.
+    this.traces = this.traces.filter((tr) => tr.id !== id);
     return { ok: true };
   }
 
@@ -258,16 +260,18 @@ describe('Engine', () => {
   it('medición de ruta: se mide una sola vez aunque el sync la repita, y el resultado llega a la central (con reintento)', async () => {
     const { fn } = fakeCheck(() => true);
     const trace = jest.fn(async (target: string, sec: number) => ({ target, resolvedIp: '1.2.3.4', startedAt: START, finishedAt: START, hops: [{ hop: 1, ip: '1.2.3.4', host: 'x', sent: sec, recv: sec, bestMs: 1, avgMs: 1, worstMs: 1, lastMs: 1 }], error: null }));
-    const e = new Engine({ config: engineConfig, outbox, central, clock, check: fn, trace, traceRetryMs: 1, version: 'test' });
+    const e = new Engine({ config: engineConfig, outbox, central, clock, check: fn, trace, traceRetryMs: 20_000, version: 'test' });
     engines.push(e);
     e.start();
     await clock.advance(1);
     central.traces = [{ id: 9, target: 'db.cliente.pe', durationSec: 300 }];
     central.routeFailures = 1;
-    await clock.advance(15000);
-    await clock.advance(15000);
-    // El envío va en segundo plano con un reintento: se espera a que llegue (sin un tiempo fijo).
-    for (let i = 0; i < 200 && central.routeResults.length === 0; i++) await new Promise((res) => setTimeout(res, 10));
+    await clock.advance(15000); // llega el pedido: se mide y el primer envío falla
+    expect(trace).toHaveBeenCalledTimes(1);
+    expect(central.routeResults).toHaveLength(0);
+    await clock.advance(15000); // el sync repite el pedido mientras espera el reintento: no se vuelve a medir
+    expect(trace).toHaveBeenCalledTimes(1);
+    await clock.advance(15000); // vence el reintento (20 s después del fallo) y el envío pasa
     expect(trace).toHaveBeenCalledTimes(1);
     expect(trace).toHaveBeenCalledWith('db.cliente.pe', 300);
     expect(central.routeResults).toHaveLength(1);

@@ -48,7 +48,7 @@ export default function PortalLoginPage() {
           <KuboLogo size={48} />
           <h1 className="text-2xl font-bold text-slate-900 mt-4">Portal de clientes</h1>
           <p className="text-sm text-slate-500 mt-1">
-            Consulta y crea tus tickets de soporte
+            Consulte y cree sus tickets de soporte
           </p>
         </div>
 
@@ -59,7 +59,7 @@ export default function PortalLoginPage() {
           <div>
             <h2 className="text-lg font-semibold text-slate-900">Bienvenido</h2>
             <p className="text-sm text-slate-500 mt-0.5">
-              Ingresa con tu cuenta para continuar
+              Ingrese con su cuenta para continuar
             </p>
           </div>
 
@@ -70,7 +70,7 @@ export default function PortalLoginPage() {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="tu@empresa.com"
+              placeholder="usuario@empresa.com"
               autoComplete="email"
               required
             />

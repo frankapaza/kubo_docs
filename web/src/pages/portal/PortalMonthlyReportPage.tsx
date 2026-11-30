@@ -164,7 +164,7 @@ export default function PortalMonthlyReportPage() {
       <div>
         <h1 className="text-xl font-bold text-slate-900">Informe mensual</h1>
         <p className="text-sm text-slate-500 mt-1">
-          Descarga el informe del servicio recibido en un mes ya cerrado, con el detalle de tickets y
+          Descargue el informe del servicio recibido en un mes ya cerrado, con el detalle de tickets y
           requerimientos y sus plazos de cumplimiento.
         </p>
       </div>

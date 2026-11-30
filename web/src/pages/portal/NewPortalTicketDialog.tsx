@@ -44,7 +44,7 @@ function toErrorList(e: any): string[] {
   if (typeof data?.message === 'string' && data.message.length > 0) {
     return [data.message];
   }
-  return ['No se pudo crear el ticket. Inténtalo de nuevo.'];
+  return ['No se pudo crear el ticket. Inténtelo de nuevo.'];
 }
 
 export default function NewPortalTicketDialog({ open, onCancel, onCreated }: Props) {
@@ -306,7 +306,7 @@ export default function NewPortalTicketDialog({ open, onCancel, onCreated }: Pro
         code: 'TIMEOUT',
         message:
           `«${item.file.name}»: el servidor no respondió a tiempo. ` +
-          'Puede haberse adjuntado o no; abre el ticket para comprobarlo.',
+          'Puede haberse adjuntado o no; abra el ticket para comprobarlo.',
       }));
     }
 
@@ -343,7 +343,7 @@ export default function NewPortalTicketDialog({ open, onCancel, onCreated }: Pro
           Nuevo ticket
         </h2>
         <p className="text-sm text-slate-500 mt-1">
-          Cuéntanos qué necesitas; nuestro equipo lo revisará y te dará seguimiento.
+          Cuéntenos qué necesita; nuestro equipo lo revisará y le dará seguimiento.
         </p>
 
         {errors.length > 0 && (
@@ -414,7 +414,7 @@ export default function NewPortalTicketDialog({ open, onCancel, onCreated }: Pro
               value={subject}
               maxLength={PORTAL_TICKET_SUBJECT_MAX_LENGTH}
               onChange={(e) => setSubject(e.target.value)}
-              placeholder="Resumen breve de tu solicitud"
+              placeholder="Resumen breve de su solicitud"
             />
           </div>
 
@@ -478,7 +478,7 @@ export default function NewPortalTicketDialog({ open, onCancel, onCreated }: Pro
               </li>
             ))}
             <li className="text-xs text-slate-500">
-              Puedes adjuntarlos desde la conversación del ticket.
+              Puede adjuntarlos desde la conversación del ticket.
             </li>
           </ul>
         )}

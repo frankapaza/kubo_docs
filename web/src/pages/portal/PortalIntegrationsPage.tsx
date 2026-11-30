@@ -21,7 +21,7 @@ const FILTERS: Array<[string, string]> = [
   ['prioridad', 'Tickets: P1 a P4. Requerimientos: ALTA, MEDIA, BAJA.'],
   ['sistemaId', 'Un sistema de /sistemas.'],
   ['creadosDesde, creadosHasta', 'Fecha ISO 8601. Sin hora (2026-11-01) es un día de Lima: creadosHasta=2026-11-30 incluye todo el 30. Con hora, indica la zona (2026-11-01T00:00:00Z).'],
-  ['actualizadosDesde', 'Solo lo que cambió desde esa fecha: guarda el actualizadoEn mayor que recibiste y úsalo la próxima vez.'],
+  ['actualizadosDesde', 'Solo lo que cambió desde esa fecha: guarde el actualizadoEn mayor que recibió y úselo la próxima vez.'],
   ['limite', 'Registros por página: 100 por defecto, hasta 500 (5000 en CSV).'],
   ['cursor', 'El siguienteCursor de la respuesta anterior, para pedir la página siguiente.'],
   ['formato', 'json (por defecto) o csv. En CSV el cursor llega en la cabecera X-Siguiente-Cursor.'],
@@ -40,8 +40,8 @@ export default function PortalIntegrationsPage() {
       <div>
         <h1 className="text-xl font-semibold text-slate-900">Integraciones</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Consulta tus tickets y requerimientos desde tus propios sistemas (Power BI, Excel, tu intranet) con una clave de API de solo lectura.
-          Cada clave ve únicamente los datos de tu empresa.
+          Consulte sus tickets y requerimientos desde sus propios sistemas (Power BI, Excel, su intranet) con una clave de API de solo lectura.
+          Cada clave ve únicamente los datos de su empresa.
         </p>
       </div>
 
@@ -100,17 +100,17 @@ curl -H "Authorization: Bearer kci_TU_CLAVE" "${INTEGRATION_API_BASE}/resumen"`}
         <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Power BI</h3>
         <ol className="list-decimal space-y-1 pl-5 text-slate-600">
           <li>Obtener datos → Web → Avanzado.</li>
-          <li>En «Elementos de la URL» pega, por ejemplo, <code className="rounded bg-slate-100 px-1 text-xs">{INTEGRATION_API_BASE}/tickets?limite=500</code>.</li>
-          <li>En «Parámetros del encabezado de solicitud HTTP» añade <code className="rounded bg-slate-100 px-1 text-xs">Authorization</code> con el valor <code className="rounded bg-slate-100 px-1 text-xs">Bearer kci_TU_CLAVE</code>.</li>
-          <li>Acepta, elige acceso «Anónimo» y expande la columna <code className="rounded bg-slate-100 px-1 text-xs">datos</code>.</li>
+          <li>En «Elementos de la URL» pegue, por ejemplo, <code className="rounded bg-slate-100 px-1 text-xs">{INTEGRATION_API_BASE}/tickets?limite=500</code>.</li>
+          <li>En «Parámetros del encabezado de solicitud HTTP» añada <code className="rounded bg-slate-100 px-1 text-xs">Authorization</code> con el valor <code className="rounded bg-slate-100 px-1 text-xs">Bearer kci_TU_CLAVE</code>.</li>
+          <li>Acepte, elija acceso «Anónimo» y expanda la columna <code className="rounded bg-slate-100 px-1 text-xs">datos</code>.</li>
         </ol>
         <p role="note" className="rounded-md border border-amber-200 bg-amber-50 p-3 text-amber-900">
           <strong>Cada llamada trae como máximo 500 registros</strong> (5000 en CSV). Si la respuesta trae un <code className="rounded bg-white px-1 text-xs">siguienteCursor</code> distinto de null, hay más:
-          pídelos añadiendo <code className="rounded bg-white px-1 text-xs">&amp;cursor=…</code> con ese valor. Para un dashboard con todo el histórico usa el CSV con <code className="rounded bg-white px-1 text-xs">limite=5000</code>,
-          o <code className="rounded bg-white px-1 text-xs">/resumen</code> si solo necesitas cifras por mes.
+          pídalos añadiendo <code className="rounded bg-white px-1 text-xs">&amp;cursor=…</code> con ese valor. Para un dashboard con todo el histórico use el CSV con <code className="rounded bg-white px-1 text-xs">limite=5000</code>,
+          o <code className="rounded bg-white px-1 text-xs">/resumen</code> si solo necesita cifras por mes.
         </p>
         <p className="text-slate-600">
-          En Excel: Datos → Obtener datos → Desde la web, con la misma URL y cabecera, o abre directamente el CSV descargado.
+          En Excel: Datos → Obtener datos → Desde la web, con la misma URL y cabecera, o abra directamente el CSV descargado.
         </p>
       </Card>
     </div>

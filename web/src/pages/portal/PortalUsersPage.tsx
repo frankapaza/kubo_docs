@@ -81,7 +81,7 @@ export default function PortalUsersPage() {
       })
       .catch((e) => {
         if (!cancelled) {
-          setError(e?.response?.data?.message ?? 'No se pudo cargar la lista de tu equipo.');
+          setError(e?.response?.data?.message ?? 'No se pudo cargar la lista de su equipo.');
         }
       })
       .finally(() => {
@@ -105,7 +105,7 @@ export default function PortalUsersPage() {
     setBusyKeys((prev) => new Set(prev).add(clave));
     run()
       .then(() => load())
-      .catch((e) => setError(e?.response?.data?.message ?? 'No se pudo completar la acción. Inténtalo de nuevo.'))
+      .catch((e) => setError(e?.response?.data?.message ?? 'No se pudo completar la acción. Inténtelo de nuevo.'))
       .finally(() => {
         // En el `finally` para que un fallo no deje la fila bloqueada para
         // siempre: hay que poder reintentar.
@@ -132,7 +132,7 @@ export default function PortalUsersPage() {
         <div>
           <h1 className="text-xl font-bold text-slate-900">Mi equipo</h1>
           <p className="text-sm text-slate-500 mt-1">
-            Da acceso al portal a la gente de tu empresa, o quítaselo a quien ya no está.
+            Dé acceso al portal a las personas de su empresa, o quíteselo a quien ya no lo necesita.
           </p>
         </div>
         <Button variant="primary" icon={<PlusIcon size={16} />} onClick={() => setDialogOpen(true)}>
@@ -174,7 +174,7 @@ export default function PortalUsersPage() {
                   */}
                   {i.deliveryFailed && (
                     <p className="text-xs text-amber-600 mt-1">
-                      No se pudo entregar el correo. Reenvíalo, o revisa que la dirección esté
+                      No se pudo entregar el correo. Reenvíelo, o revise que la dirección esté
                       bien escrita.
                     </p>
                   )}
@@ -200,7 +200,7 @@ export default function PortalUsersPage() {
         <EmptyState
           icon={<UsersIcon size={32} />}
           title="Todavía no hay nadie más"
-          description="Invita a la gente de tu empresa para que pueda abrir tickets y seguir sus requerimientos."
+          description="Invite a las personas de su empresa para que puedan abrir tickets y seguir sus requerimientos."
         />
       )}
 

@@ -45,11 +45,11 @@ const LOOKS: Record<PortalTicketMessage['author'], Look> = {
     spoken: 'Mensaje del equipo de Kubo',
   },
   CLIENT: {
-    chip: 'Tu empresa',
+    chip: 'Su empresa',
     chipClass: 'bg-sky-100 text-sky-900 ring-1 ring-inset ring-sky-300',
     cardClass: 'border border-sky-200 bg-sky-50/70',
     railClass: 'bg-sky-600',
-    spoken: 'Mensaje de tu empresa',
+    spoken: 'Mensaje de su empresa',
   },
 };
 
