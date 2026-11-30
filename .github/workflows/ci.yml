@@ -188,3 +188,24 @@ jobs:
       - name: Compilar
         working-directory: desktop/engine
         run: npm run build
+
+  # Conector MCP de DevDocs para Claude Code (se instala en cada laptop).
+  devdocs-mcp:
+    name: Conector MCP (pruebas)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: npm
+          cache-dependency-path: tools/kubo-devdocs-mcp/package-lock.json
+
+      - name: Instalar dependencias
+        working-directory: tools/kubo-devdocs-mcp
+        run: npm ci
+
+      - name: Pruebas
+        working-directory: tools/kubo-devdocs-mcp
+        run: npm test

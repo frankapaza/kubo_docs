@@ -204,8 +204,8 @@ export default function DevKeysPage() {
         onClose={() => setIssued(null)}
       >
         <p style={{ margin: 0, fontSize: 12, lineHeight: 1.6, color: 'var(--k-ink-2)' }}>
-          Requiere el MCP instalado en la laptop (<code>git clone</code> de <code>kubo-devdocs-mcp</code> en
-          <code> C:\kubo</code>, luego <code>npm ci</code> y <code>npm run build</code>). Después abre Claude en esa carpeta y
+          Requiere el MCP instalado en la laptop (<code>git clone</code> de <code>kubo_docs</code> en
+          <code> C:\kubo</code>, luego <code>npm ci</code> y <code>npm run build</code> en <code>tools\kubo-devdocs-mcp</code>). Después abre Claude en esa carpeta y
           escribe <code>/mcp</code>: debe aparecer <strong>kubo-devdocs</strong> conectado.
         </p>
       </SecretOnceDialog>

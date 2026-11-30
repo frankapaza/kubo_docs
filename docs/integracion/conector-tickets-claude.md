@@ -3,9 +3,8 @@
 > **Estado (24/11/2026): IMPLEMENTADO, PENDIENTE DE DESPLIEGUE.**
 > El código está en la rama `feat/conector-tickets-claude` de DevDocs
 > (migración `031_conector_repos.sql`, módulo `backend/src/modules/dev-connector`,
-> pantallas en `web/src/pages/dev-connector`) y el MCP en el repo
-> `kubo-devdocs-mcp`. Hasta que se despliegue DevDocs y se publique el repo del
-> MCP en GitHub, los pasos 1–5 no se pueden hacer en producción.
+> pantallas en `web/src/pages/dev-connector`) y el MCP en `tools/kubo-devdocs-mcp`
+> dentro de este mismo repositorio.
 > Diseño completo: `docs/superpowers/specs/2026-11-24-conector-tickets-claude-design.md`.
 
 ---
@@ -85,13 +84,16 @@ clave `kdev_…` **una sola vez** junto al comando del paso 5 listo para copiar.
 ### Paso 4 — Cada laptop, una sola vez: instalar el MCP
 
 ```powershell
-git clone https://github.com/frankapaza/kubo-devdocs-mcp C:\kubo\kubo-devdocs-mcp
-cd C:\kubo\kubo-devdocs-mcp
+git clone https://github.com/frankapaza/kubo_docs C:\kubo\kubo_docs
+cd C:\kubo\kubo_docs\tools\kubo-devdocs-mcp
 npm ci
 npm run build
 ```
 
-Requiere Node 20 o superior.
+Requiere Node 20 o superior. El MCP vive dentro del repositorio de DevDocs, en
+`tools/kubo-devdocs-mcp` (antes era el repo aparte `kubo-devdocs-mcp`). Si ya tienes
+DevDocs clonado, basta con entrar a esa carpeta. Para actualizarlo: `git pull`,
+luego `npm ci` y `npm run build` en esa carpeta.
 
 ### Paso 5 — Cada laptop, una vez por repo: conectar Claude
 
@@ -102,7 +104,7 @@ cd C:\ruta\a\cobranza
 claude mcp add kubo-devdocs --scope local `
   -e DEVDOCS_URL=https://docs.kuboti.com `
   -e DEVDOCS_DEV_KEY=kdev_PEGAR_AQUI `
-  -- node C:/kubo/kubo-devdocs-mcp/dist/index.js
+  -- node C:/kubo/kubo_docs/tools/kubo-devdocs-mcp/dist/index.js
 ```
 
 `--scope local` guarda la configuración en tu perfil de Claude **ligada a esa

@@ -9,8 +9,8 @@ Guía completa: `docs/integracion/conector-tickets-claude.md` en el repo de DevD
 ## Instalar (una vez por laptop, Node 20+)
 
 ```powershell
-git clone https://github.com/frankapaza/kubo-devdocs-mcp C:\kubo\kubo-devdocs-mcp
-cd C:\kubo\kubo-devdocs-mcp
+git clone https://github.com/frankapaza/kubo_docs C:\kubo\kubo_docs
+cd C:\kubo\kubo_docs\tools\kubo-devdocs-mcp
 npm ci
 npm run build
 ```
@@ -21,7 +21,7 @@ npm run build
 2. Copia el comando que muestra y ejecútalo **dentro de la carpeta del repo**:
 
 ```powershell
-claude mcp add kubo-devdocs --scope local -e DEVDOCS_URL=https://docs.kuboti.com -e DEVDOCS_DEV_KEY=kdev_... -- node C:/kubo/kubo-devdocs-mcp/dist/index.js
+claude mcp add kubo-devdocs --scope local -e DEVDOCS_URL=https://docs.kuboti.com -e DEVDOCS_DEV_KEY=kdev_... -- node C:/kubo/kubo_docs/tools/kubo-devdocs-mcp/dist/index.js
 ```
 
 `--scope local` guarda la configuración en tu perfil de Claude, ligada a esa

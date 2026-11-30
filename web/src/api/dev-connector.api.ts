@@ -92,7 +92,7 @@ export function devdocsUrl(): string {
 }
 
 /** Ruta del MCP instalado en la laptop (guía de integración, paso 4). */
-export const MCP_PATH = 'C:/kubo/kubo-devdocs-mcp/dist/index.js';
+export const MCP_PATH = 'C:/kubo/kubo_docs/tools/kubo-devdocs-mcp/dist/index.js';
 
 export function claudeMcpCommand(secret: string): string {
   return (
