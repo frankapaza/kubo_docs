@@ -64,7 +64,7 @@ describe('composeEmail: contenido con diseño (spec 2026-11-28-correos-html)', (
 
   it('al cliente que debe contestar: recuadro resaltado con botón «Responder en el ticket» al portal', () => {
     const { html } = composeEmail(t('TICKET_WAITING_CLIENT'), 'CLIENT', values);
-    expect(html).toContain('Necesitamos tu respuesta');
+    expect(html).toContain('Necesitamos su respuesta');
     expect(html).toContain(`href="${PORTAL}"`);
     expect(html).toContain('>Responder en el ticket<');
     expect(html).toContain('border-left:4px solid #053777');
@@ -72,7 +72,7 @@ describe('composeEmail: contenido con diseño (spec 2026-11-28-correos-html)', (
 
   it('respuesta del equipo: invita a leer y contestar en el ticket', () => {
     const { html } = composeEmail(t('TICKET_MESSAGE_FROM_TEAM'), 'CLIENT', values);
-    expect(html).toContain('Tienes una respuesta nueva');
+    expect(html).toContain('Tiene una respuesta nueva');
     expect(html).toContain('>Responder en el ticket<');
   });
 

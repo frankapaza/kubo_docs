@@ -84,29 +84,29 @@ interface EmailAction {
 
 const CLIENT_ACTIONS: Record<string, { title: string; body: string; label: string }> = {
   TICKET_WAITING_CLIENT: {
-    title: 'Necesitamos tu respuesta',
-    body: 'Tu ticket queda en espera hasta que nos contestes. Escríbenos desde el ticket: así queda registrado y lo ve todo el equipo.',
+    title: 'Necesitamos su respuesta',
+    body: 'Su ticket queda en espera hasta recibir su respuesta. Escríbanos desde el ticket: así queda registrado y lo ve todo el equipo.',
     label: 'Responder en el ticket',
   },
   TICKET_MESSAGE_FROM_TEAM: {
-    title: 'Tienes una respuesta nueva',
-    body: 'Léela en el ticket y contéstanos ahí mismo si necesitas algo más.',
+    title: 'Tiene una respuesta nueva',
+    body: 'Léala en el ticket y contéstenos ahí mismo si necesita algo más.',
     label: 'Responder en el ticket',
   },
   TICKET_RESOLVED: {
     title: '¿Quedó resuelto?',
-    body: 'Si algo sigue fallando, respóndenos en el ticket y lo revisamos.',
+    body: 'Si algo sigue fallando, respóndanos en el ticket y lo revisamos.',
     label: 'Responder en el ticket',
   },
   TICKET_CLOSED: {
-    title: '¿Necesitas algo más?',
-    body: 'Puedes revisar el historial completo del ticket en el portal.',
+    title: '¿Necesita algo más?',
+    body: 'Puede revisar el historial completo del ticket en el portal.',
     label: 'Ver el ticket',
   },
 };
 const CLIENT_DEFAULT_ACTION = {
-  title: '¿Quieres agregar algo?',
-  body: 'Escríbelo en el ticket desde el portal: así queda registrado y lo ve todo el equipo.',
+  title: '¿Desea agregar algo?',
+  body: 'Escríbalo en el ticket desde el portal: así queda registrado y lo ve todo el equipo.',
   label: 'Abrir el ticket',
 };
 
@@ -185,9 +185,10 @@ function textToSimpleHtml(text: string, action: EmailAction | null, header: stri
         return emailButton(url, url.includes('/portal/') ? 'Ver en el portal' : 'Abrir enlace');
       }
       const contenido = lineas.map(inlineMarkup).join('<br>');
-      // El pie de las plantillas sembradas (015 y 018) empieza siempre así; se mira el
+      // El pie de las plantillas sembradas empieza siempre así (015/017/018: «Este
+      // correo es automático»; 054: «Si responde(s) a este correo»); se mira el
       // comienzo del párrafo para no confundirlo con un valor del cliente.
-      if (/^Este correo es automático/i.test(bloque)) {
+      if (/^(Este correo es automático|Si respondes? a este correo)/i.test(bloque)) {
         return `<p style="margin:18px 0 0;font-size:12px;line-height:1.5;color:#7a8794">${contenido}</p>`;
       }
       return `<p style="margin:0 0 14px">${contenido}</p>`;

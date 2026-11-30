@@ -206,7 +206,8 @@ jobs:
                      050_repo_proyecto \
                      051_firmas_entregables \
                      052_desfase_reloj_logs \
-                     053_ruta_winmtr; do
+                     053_ruta_winmtr \
+                     054_plantillas_usted; do
               echo "--- $m"
               sql_file "backend/sql/migrations/$m.sql"
             done

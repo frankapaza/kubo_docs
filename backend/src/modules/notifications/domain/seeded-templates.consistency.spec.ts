@@ -16,7 +16,9 @@ import {
  * siete de `backend/sql/migrations/015_notificaciones.sql` (sección 4), con el
  * párrafo final tal y como lo dejó la 017 (`017_plantillas_respuesta.sql`), y
  * las dos del hilo de mensajes que sembró la 018
- * (`018_conversacion_adjuntos.sql`). No se importa el SQL ni se consulta la
+ * (`018_conversacion_adjuntos.sql`), con los textos que dejó la 054
+ * (`054_plantillas_usted.sql`: «usted» al cliente y pies fieles al correo
+ * entrante). No se importa el SQL ni se consulta la
  * base desde este test: es deliberado, para que el test compare dos fuentes
  * independientes -- el catálogo del renderizador y lo que de verdad quedó
  * sembrado -- y no se limite a comparar el catálogo contra sí mismo.
@@ -52,130 +54,146 @@ interface SeededTemplate {
 }
 
 const SEEDED_TEMPLATES: SeededTemplate[] = [
-  // --- Cliente -------------------------------------------------------------
   {
     triggerKey: 'TICKET_CREATED',
     audience: 'CLIENT',
-    subject: '[{{codigo}}] Recibimos tu solicitud: {{asunto}}',
-    body: `Hola,
+    subject: '[{{codigo}}] Recibimos su solicitud: {{asunto}}',
+    body: `Estimado(a) cliente:
 
-Recibimos tu solicitud el {{fecha}}. Ya está registrada y la vamos a revisar.
+Recibimos su solicitud el {{fecha}}. Ya está registrada y la vamos a revisar.
 
 - **Código:** {{codigo}}
 - **Asunto:** {{asunto}}
 - **Estado:** {{estado}}
 - **Empresa:** {{razon_social}}
 
-Puedes seguir el avance desde el portal cuando quieras:
+Puede seguir el avance desde el portal cuando lo desee:
 {{enlace_portal}}
 
-Este correo es automático. Si respondes, tu respuesta llega a un buzón que
-leemos, pero **no se registra en el ticket ni avisa a nadie automáticamente**.
-Para agregar algo, entra al portal y escríbelo ahí: así queda en el ticket y lo
-ve todo el equipo.`,
+Saludos cordiales,
+Equipo Kubo
+
+Si responde a este correo desde la dirección con la que está registrado(a) y
+sin quitar el código {{codigo}} del asunto, su respuesta se agrega al ticket y
+la ve todo el equipo. También puede escribirnos desde el portal.`,
   },
   {
     triggerKey: 'TICKET_WAITING_CLIENT',
     audience: 'CLIENT',
-    subject: '[{{codigo}}] Necesitamos tu respuesta: {{asunto}}',
-    body: `Hola,
+    subject: '[{{codigo}}] Necesitamos su respuesta: {{asunto}}',
+    body: `Estimado(a) cliente:
 
-Tu ticket **{{codigo}}** quedó en espera. Necesitamos algo de tu parte para
+Su ticket **{{codigo}}** quedó en espera: necesitamos un dato de su parte para
 poder continuar.
 
 - **Asunto:** {{asunto}}
 - **Estado:** {{estado}}
 - **Desde:** {{fecha}}
 
-Entra al portal y déjanos ahí lo que te pedimos:
+Le agradeceremos indicarnos lo solicitado en el portal:
 {{enlace_portal}}
 
-Mientras tanto el ticket queda parado, así que mejor no lo dejes pasar.
+Mientras no recibamos su respuesta, el ticket permanece en pausa.
 
-Este correo es automático. Si respondes, tu respuesta llega a un buzón que
-leemos, pero **no se registra en el ticket ni avisa a nadie automáticamente**:
-el ticket seguiría parado. Contéstanos desde el portal, por favor.`,
+Saludos cordiales,
+Equipo Kubo
+
+Si responde a este correo desde la dirección con la que está registrado(a) y
+sin quitar el código {{codigo}} del asunto, su respuesta se agrega al ticket y
+la ve todo el equipo. También puede escribirnos desde el portal.`,
   },
   {
     triggerKey: 'TICKET_RESOLVED',
     audience: 'CLIENT',
     subject: '[{{codigo}}] Ya está resuelto: {{asunto}}',
-    body: `Hola,
+    body: `Estimado(a) cliente:
 
-Terminamos de atender tu ticket **{{codigo}}** el {{fecha}}.
+Terminamos de atender su ticket **{{codigo}}** el {{fecha}}.
 
 - **Asunto:** {{asunto}}
 - **Estado:** {{estado}}
 
-Revísalo cuando puedas y cuéntanos si quedó bien:
+Le pedimos revisarlo y confirmarnos si quedó conforme:
 {{enlace_portal}}
 
-Si algo no quedó como esperabas, puedes reabrirlo desde el portal.
+Si algo no quedó como esperaba, puede reabrirlo desde el portal.
 
-Este correo es automático. Si respondes, tu respuesta llega a un buzón que
-leemos, pero **no se registra en el ticket ni avisa a nadie automáticamente**.
-Usa el portal para comentarnos cualquier cosa.`,
+Saludos cordiales,
+Equipo Kubo
+
+Si responde a este correo desde la dirección con la que está registrado(a) y
+sin quitar el código {{codigo}} del asunto, su respuesta se agrega al ticket y
+la ve todo el equipo. También puede escribirnos desde el portal.`,
   },
   {
     triggerKey: 'TICKET_CLOSED',
     audience: 'CLIENT',
     subject: '[{{codigo}}] Ticket cerrado: {{asunto}}',
-    body: `Hola,
+    body: `Estimado(a) cliente:
 
-Cerramos tu ticket **{{codigo}}** el {{fecha}}.
+Cerramos su ticket **{{codigo}}** el {{fecha}}.
 
 - **Asunto:** {{asunto}}
 - **Estado:** {{estado}}
 - **Empresa:** {{razon_social}}
 
-Queda todo el historial guardado en el portal, por si lo necesitas después:
+El historial completo queda guardado en el portal, por si lo necesita más
+adelante:
 {{enlace_portal}}
 
-Gracias por avisarnos. Si vuelve a pasar, abre un ticket nuevo y lo vemos.
+Gracias por avisarnos.
 
-Este correo es automático. Si respondes, tu respuesta llega a un buzón que
-leemos, pero **no se registra en el ticket ni avisa a nadie automáticamente**.
-Para cualquier cosa, entra al portal.`,
+Saludos cordiales,
+Equipo Kubo
+
+Si responde a este correo, su respuesta no se registra en el ticket: un ticket
+cerrado ya no admite mensajes. Si el problema vuelve a presentarse, abra un
+ticket nuevo desde el portal o escríbanos un correo nuevo.`,
   },
   {
     triggerKey: 'TICKET_REOPENED',
     audience: 'CLIENT',
     subject: '[{{codigo}}] Reabrimos el ticket: {{asunto}}',
-    body: `Hola,
+    body: `Estimado(a) cliente:
 
-Tu ticket **{{codigo}}** se reabrió el {{fecha}}. Vuelve a estar en atención.
+Su ticket **{{codigo}}** se reabrió el {{fecha}} y vuelve a estar en atención.
 
 - **Asunto:** {{asunto}}
 - **Estado:** {{estado}}
 
-Puedes seguirlo desde el portal:
+Puede seguir el avance desde el portal:
 {{enlace_portal}}
 
-Este correo es automático. Si respondes, tu respuesta llega a un buzón que
-leemos, pero **no se registra en el ticket ni avisa a nadie automáticamente**.
-Si tienes que agregar detalles, hazlo en el portal.`,
+Saludos cordiales,
+Equipo Kubo
+
+Si responde a este correo desde la dirección con la que está registrado(a) y
+sin quitar el código {{codigo}} del asunto, su respuesta se agrega al ticket y
+la ve todo el equipo. También puede escribirnos desde el portal.`,
   },
   {
     triggerKey: 'TICKET_MESSAGE_FROM_TEAM',
     audience: 'CLIENT',
-    subject: '[{{codigo}}] Te respondimos: {{asunto}}',
-    body: `Hola,
+    subject: '[{{codigo}}] Le respondimos: {{asunto}}',
+    body: `Estimado(a) cliente:
 
-Te dejamos una respuesta en tu ticket **{{codigo}}** el {{fecha}}.
+Le dejamos una respuesta en su ticket **{{codigo}}** el {{fecha}}.
 
 - **Asunto:** {{asunto}}
 - **Estado:** {{estado}}
 - **Empresa:** {{razon_social}}
 
-Por seguridad no copiamos el mensaje aquí. Ábrelo en el portal para leerlo
-completo y seguir la conversación:
+Por seguridad no copiamos el mensaje aquí. Ábralo en el portal para leerlo
+completo y continuar la conversación:
 {{enlace_portal}}
 
-Este correo es automático. Si respondes, tu respuesta llega a un buzón que
-leemos, pero **no se registra en el ticket ni avisa a nadie automáticamente**.
-Escríbenos desde el portal: así queda en el ticket y lo ve todo el equipo.`,
+Saludos cordiales,
+Equipo Kubo
+
+Si responde a este correo desde la dirección con la que está registrado(a) y
+sin quitar el código {{codigo}} del asunto, su respuesta se agrega al ticket y
+la ve todo el equipo. También puede escribirnos desde el portal.`,
   },
-  // --- Equipo ----------------------------------------------------------------
   {
     triggerKey: 'TICKET_CREATED_PORTAL',
     audience: 'TEAM',
@@ -193,9 +211,8 @@ Escríbenos desde el portal: así queda en el ticket y lo ve todo el equipo.`,
 Ábrelo en el panel para triarlo y asignarlo:
 {{enlace_panel}}
 
-Este correo es automático. Si respondes, tu respuesta llega al buzón del
-remitente, pero **no se registra en el ticket ni avisa a nadie
-automáticamente**. Todo se gestiona desde el panel.`,
+Si respondes a este correo, tu respuesta se publica en el ticket como mensaje
+al cliente y **el cliente la ve**. Para una nota interna, escríbela en el panel.`,
   },
   {
     triggerKey: 'SLA_AT_RISK',
@@ -214,9 +231,8 @@ automáticamente**. Todo se gestiona desde el panel.`,
 Atiéndelo desde el panel:
 {{enlace_panel}}
 
-Este correo es automático. Si respondes, tu respuesta llega al buzón del
-remitente, pero **no se registra en el ticket ni avisa a nadie
-automáticamente**. El ticket se gestiona desde el panel.`,
+Si respondes a este correo, tu respuesta se publica en el ticket como mensaje
+al cliente y **el cliente la ve**. Para una nota interna, escríbela en el panel.`,
   },
   {
     triggerKey: 'TICKET_MESSAGE_FROM_CLIENT',
@@ -231,13 +247,11 @@ automáticamente**. El ticket se gestiona desde el panel.`,
 - **Vence:** {{sla}}
 - **Responsable:** {{responsable}}
 
-El mensaje no va en este correo: léelo y contéstalo en el panel, que es donde
-queda registrado y donde el cliente lo va a ver.
+El mensaje no va en este correo: léelo y contéstalo en el panel.
 {{enlace_panel}}
 
-Este correo es automático. Si respondes, tu respuesta llega al buzón del
-remitente, pero **no se registra en el ticket ni avisa a nadie
-automáticamente**: el cliente no la vería. Contesta desde el panel.`,
+Si respondes a este correo, tu respuesta se publica en el ticket como mensaje
+al cliente y **el cliente la ve**. Para una nota interna, escríbela en el panel.`,
   },
 ];
 
@@ -385,7 +399,7 @@ describe('coherencia con las plantillas sembradas (migraciones 015 y 018)', () =
     it.each(SEEDED_TEMPLATES.filter((t) => t.triggerKey.startsWith('TICKET_MESSAGE_')))(
       '$triggerKey ($audience): manda a leerlo al sitio que sí respeta los permisos',
       ({ audience, body }) => {
-        expect(body).toMatch(audience === 'CLIENT' ? /Ábrelo en el portal/ : /en el panel/);
+        expect(body).toMatch(audience === 'CLIENT' ? /Ábralo en el portal/ : /en el panel/);
       },
     );
 
@@ -415,11 +429,13 @@ describe('coherencia con las plantillas sembradas (migraciones 015 y 018)', () =
   /**
    * Lo que el correo promete sobre responderlo tiene que ser verdad.
    *
-   * `EmailService` pone `replyTo` con la direccion del remitente SMTP, asi
-   * que responder FUNCIONA: el mensaje sale y llega a un buzon real que lee
-   * gente. Lo que no ocurre es lo que el lector supone -- que quede en el
-   * ticket, que avise al responsable, que reactive un ticket en espera --. La
-   * 017 reescribio esa frase en las siete; esto impide que vuelva.
+   * `EmailService` pone `replyTo` con la dirección del remitente SMTP
+   * (ticket@kuboti.com), que es el mismo buzón que lee el correo entrante
+   * (`inbound-email`). Así que responder a un aviso **sí** entra al ticket:
+   * el cliente, como mensaje suyo (y reactiva un ticket en espera); el
+   * personal, como mensaje PÚBLICO que el cliente ve. La 017/018 decían lo
+   * contrario -- y al equipo le aseguraban que «el cliente no la vería» --; la
+   * 054 lo corrigió y esto impide que vuelva.
    */
   describe('lo que dicen sobre responder al correo', () => {
     it.each(SEEDED_TEMPLATES)(
@@ -430,9 +446,45 @@ describe('coherencia con las plantillas sembradas (migraciones 015 y 018)', () =
     );
 
     it.each(SEEDED_TEMPLATES)(
-      '$triggerKey ($audience): dice que responder no toca el ticket ni avisa a nadie',
+      '$triggerKey ($audience): no dice que responder no llega al ticket (salvo el cerrado)',
+      ({ triggerKey, body }) => {
+        if (triggerKey === 'TICKET_CLOSED') return;
+        expect(body).not.toMatch(/no se registra en el ticket/);
+        expect(body).not.toMatch(/no la vería/);
+      },
+    );
+
+    it.each(SEEDED_TEMPLATES.filter((t) => t.audience === 'TEAM'))(
+      '$triggerKey (TEAM): avisa que el cliente ve la respuesta por correo',
       ({ body }) => {
-        expect(body).toMatch(/no se registra en el ticket ni avisa a nadie/);
+        expect(body).toMatch(/el cliente la ve/);
+        expect(body).toMatch(/nota interna/);
+      },
+    );
+
+    it.each(SEEDED_TEMPLATES.filter((t) => t.audience === 'CLIENT' && t.triggerKey !== 'TICKET_CLOSED'))(
+      '$triggerKey (CLIENT): explica cómo responder para que entre al ticket',
+      ({ body }) => {
+        expect(body).toMatch(/sin quitar el código \{\{codigo\}\} del asunto/);
+        expect(body).toMatch(/se agrega al ticket/);
+      },
+    );
+
+    /** Un ticket cerrado no admite mensajes (`TicketMessagesService.post`): su aviso no puede invitar a responder. */
+    it('TICKET_CLOSED: dice que el cerrado no admite mensajes y manda a abrir uno nuevo', () => {
+      const cerrado = SEEDED_TEMPLATES.find((t) => t.triggerKey === 'TICKET_CLOSED')!;
+      expect(cerrado.body).toMatch(/no admite mensajes/);
+      expect(cerrado.body).toMatch(/ticket\s+nuevo/);
+    });
+
+    /** Trato de «usted» al cliente (docs/guia-de-redaccion.md). */
+    it.each(SEEDED_TEMPLATES.filter((t) => t.audience === 'CLIENT'))(
+      '$triggerKey (CLIENT): de usted, con saludo y despedida de la guía',
+      ({ subject, body }) => {
+        const texto = `${subject}\n${body}`;
+        expect(texto).not.toMatch(/(?<!\p{L})(tu|tus|te|puedes|tienes|necesitas|respondes|escríbenos|cuéntanos|revísalo|ábrelo|hola)(?!\p{L})/iu);
+        expect(body.startsWith('Estimado(a) cliente:')).toBe(true);
+        expect(body).toMatch(/Saludos cordiales,\nEquipo Kubo/);
       },
     );
 
