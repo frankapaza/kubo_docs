@@ -565,6 +565,12 @@ export class InboundEmailService {
     });
     const correlatedTicketId = correlation.kind === 'HILO' ? correlation.ticketId : null;
 
+    // Un ticket cerrado no admite mensajes (`TicketMessagesService.post`): si
+    // la respuesta es de un ticket cerrado, se abre uno nuevo que lo cita, en
+    // vez de dejar el correo en ERROR sin que nadie se entere.
+    const closedTicket = correlatedTicketId !== null ? await this.closedTicketOrNull(correlatedTicketId) : null;
+    const continuesThread = correlation.kind === 'HILO' && closedTicket === null;
+
     // Task 7: el tope de tickets nuevos por dirección y hora
     // (`NEW_TICKETS_MAX_PER_ADDRESS_PER_HOUR`) protege contra el correo mal
     // configurado que abre tickets en bucle -- pero **solo** cuando este
@@ -572,7 +578,7 @@ export class InboundEmailService {
     // === 'HILO'` dejaría mudo, por ese mismo tope, a un cliente con una
     // conversación viva: es justo el caso legítimo que el freno contra el
     // abuso no debe romper.
-    if (correlation.kind !== 'HILO') {
+    if (!continuesThread) {
       const topeDeTicketsAlcanzado = await this.newTicketCapReached(message.from);
       if (topeDeTicketsAlcanzado) {
         await this.discard(
@@ -615,7 +621,7 @@ export class InboundEmailService {
 
     const bodyMd = withAttachmentNote(strippedBody, message.attachmentNames);
 
-    if (correlation.kind === 'HILO') {
+    if (continuesThread && correlation.kind === 'HILO') {
       // El ticket ya se conoce: se reclama la fila con él antes de escribir
       // el mensaje (ver `claim`).
       const row = await this.claim(message, messageId, 'MENSAJE_ANADIDO', correlation.ticketId, clientUserId);
@@ -673,8 +679,17 @@ export class InboundEmailService {
     const systemId = await this.soleSystemOf(senderClientId);
 
     const dto: CreateTicketDto = {
-      rawText: bodyMd,
-      subject: cleanSubject(message.subject),
+      rawText: closedTicket
+        ? `Continúa del ticket ${closedTicket.code}, que ya estaba cerrado.\n\n${bodyMd}`
+        : bodyMd,
+      // Sin el código del ticket cerrado: si quedara en el asunto, las
+      // respuestas al ticket nuevo llevarían dos códigos y el asunto ya no
+      // serviría para correlacionarlas.
+      subject: cleanSubject(
+        closedTicket && message.subject !== null
+          ? message.subject.split(`[${closedTicket.code}]`).join('').replace(/\s{2,}/g, ' ')
+          : message.subject,
+      ),
       clientId: senderClientId,
       origin: 'EMAIL',
       systemId: systemId ?? undefined,
@@ -744,6 +759,22 @@ export class InboundEmailService {
       return;
     }
 
+    // El personal no abre tickets por correo: sobre un ticket cerrado se
+    // descarta con el motivo a la vista, en vez de quedar en ERROR y
+    // reintentarse para siempre.
+    const closedStaffTicket = await this.closedTicketOrNull(ticketId);
+    if (closedStaffTicket) {
+      await this.discard(
+        message,
+        messageId,
+        'DESCARTADO_SIN_CONTENIDO',
+        `El ticket ${closedStaffTicket.code} está cerrado y no admite mensajes; reábrelo o crea uno nuevo desde el panel.`,
+        ticketId,
+      );
+      summary.discarded += 1;
+      return;
+    }
+
     const strippedBody = stripQuotedText(message.textBody).trim();
     if (strippedBody.length === 0 && message.attachmentNames.length === 0) {
       await this.discard(
@@ -790,6 +821,16 @@ export class InboundEmailService {
   }
 
   /** El ticket al que corresponde el correo de un miembro del personal, o `null` si no hay ninguno. */
+  /**
+   * El ticket si está CERRADO (con su código, para citarlo), o `null` si está
+   * en cualquier otro estado o no se encuentra -- en ese caso se sigue el
+   * camino de siempre y es `post` quien decide.
+   */
+  private async closedTicketOrNull(ticketId: number): Promise<{ code: string } | null> {
+    const ticket = await this.repo.findTicketById(ticketId);
+    return ticket && ticket.status === 'CERRADO' ? { code: ticket.code ?? `#${ticket.id}` } : null;
+  }
+
   private async resolveStaffTicket(message: IncomingMessage): Promise<number | null> {
     const headerIds = headerMessageIds(message);
     if (headerIds.length > 0) {

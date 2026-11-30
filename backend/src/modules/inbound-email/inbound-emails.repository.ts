@@ -88,6 +88,11 @@ export class InboundEmailsRepository {
     return this.ticketsRepo.findOne({ where: { code } });
   }
 
+  /** Para saber si el ticket al que responde un correo sigue admitiendo mensajes. */
+  findTicketById(id: number): Promise<Ticket | null> {
+    return this.ticketsRepo.findOne({ where: { id } });
+  }
+
   /**
    * El ticket (y su empresa) al que corresponde cada uno de estos
    * Message-ID, buscando en **dos sitios a la vez**: `tickets.email_message_id`
