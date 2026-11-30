@@ -137,6 +137,8 @@ function repoDoble() {
       if (fila) Object.assign(fila, patch);
     }),
     findTicketByCode: jest.fn().mockResolvedValue(null),
+    /** `null` = no se sabe / no está cerrado: el camino de siempre. */
+    findTicketById: jest.fn().mockResolvedValue(null),
     findTicketsByEmailMessageIds: jest.fn(async (ids: string[]) => {
       const encontrados: Array<{ ticketId: number; clientId: number }> = [];
       for (const id of ids) {
@@ -536,6 +538,45 @@ describe('InboundEmailService.drain', () => {
       expect(fila.clientUserId).toBe(11);
     });
 
+    it('si el ticket está CERRADO, abre uno nuevo que lo cita, sin el código viejo en el asunto', async () => {
+      const { service, repo, ticketMessages, tickets } = montar({
+        clientUser: CLIENT_USER,
+        mensajes: [
+          unMensaje({
+            subject: 'Re: [KB-0501] No carga el reporte',
+            headers: { 'in-reply-to': '<abrio-el-ticket@empresa.com>' },
+            textBody: 'Volvió a pasar hoy.',
+          }),
+        ],
+      });
+      repo.asociar('<abrio-el-ticket@empresa.com>', { ticketId: 501, clientId: 7 });
+      repo.findTicketById.mockResolvedValue({ id: 501, code: 'KB-0501', status: 'CERRADO' });
+
+      const resumen = await service.drain();
+
+      expect(ticketMessages.post).not.toHaveBeenCalled();
+      expect(tickets.create).toHaveBeenCalledTimes(1);
+      const [, dto] = tickets.create.mock.calls[0];
+      expect(dto.rawText).toMatch(/^Continúa del ticket KB-0501, que ya estaba cerrado./);
+      expect(dto.rawText).toContain('Volvió a pasar hoy.');
+      expect(dto.subject).toBe('No carga el reporte');
+      expect(dto.clientId).toBe(7);
+      expect(resumen.ticketsCreated).toBe(1);
+      expect(resumen.errors).toBe(0);
+      expect(filaDe(repo, '<msg-1@empresa.com>')!.outcome).toBe('TICKET_CREADO');
+    });
+
+    it('si el ticket sigue abierto (p. ej. RESUELTO), la respuesta va al mismo hilo como siempre', async () => {
+      const { service, repo, ticketMessages, tickets } = montarRespuesta();
+      repo.asociar('<abrio-el-ticket@empresa.com>', { ticketId: 501, clientId: 7 });
+      repo.findTicketById.mockResolvedValue({ id: 501, code: 'KB-0501', status: 'RESUELTO' });
+
+      await service.drain();
+
+      expect(ticketMessages.post).toHaveBeenCalledTimes(1);
+      expect(tickets.create).not.toHaveBeenCalled();
+    });
+
     it('el mensaje añadido lleva el clientUserId del remitente y visibilidad PUBLICA, forzada y no por omisión', async () => {
       const { service, repo, ticketMessages } = montarRespuesta();
       repo.asociar('<abrio-el-ticket@empresa.com>', { ticketId: 501, clientId: 7 });
@@ -673,6 +714,23 @@ describe('InboundEmailService.drain', () => {
      * quedar disponible para "reintentar" en la pantalla de la Task 9 --
      * reintentarlo no cambiaría nada.
      */
+    it('un correo del personal sobre un ticket CERRADO se descarta con el motivo, no queda en ERROR', async () => {
+      const { service, repo, ticketMessages, tickets } = montar({
+        staffUser: STAFF_USER,
+        mensajes: [unMensaje({ from: 'tecnico@kuboti.com', subject: 'Re: [KB-0501] No carga el reporte' })],
+      });
+      repo.findTicketByCode.mockResolvedValueOnce({ id: 501, clientId: 7 });
+      repo.findTicketById.mockResolvedValue({ id: 501, code: 'KB-0501', status: 'CERRADO' });
+
+      const resumen = await service.drain();
+
+      expect(ticketMessages.post).not.toHaveBeenCalled();
+      expect(tickets.create).not.toHaveBeenCalled();
+      expect(resumen.errors).toBe(0);
+      expect(resumen.discarded).toBe(1);
+      expect(filaDe(repo, '<msg-1@empresa.com>')!.outcome).toBe('DESCARTADO_SIN_CONTENIDO');
+    });
+
     it('un correo del personal sin ningún ticket identificable se descarta como DESCARTADO_SIN_CONTENIDO, no como ERROR', async () => {
       const { service, repo, ticketMessages } = montar({
         staffUser: STAFF_USER,
