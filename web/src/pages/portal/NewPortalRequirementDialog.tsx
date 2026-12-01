@@ -5,7 +5,7 @@ import {
   PORTAL_REQUIREMENT_TITLE_MAX_LENGTH,
   PORTAL_REQUIREMENT_DESCRIPTION_MAX_LENGTH,
 } from '../../api/portal.api';
-import type { PortalRequirement, WorkItemRequestType } from '../../api/types';
+import type { PortalClientSystem, PortalRequirement, WorkItemRequestType } from '../../api/types';
 import { Button } from '../../components/ui/Button';
 import { toast } from '../../ui/Toast';
 import RequirementFilePicker, { uploadRequirementFiles } from './RequirementFilePicker';
@@ -46,6 +46,9 @@ export default function NewPortalRequirementDialog({ open, onCancel, onCreated }
   const [answers, setAnswers] = useState<TemplateAnswers>({});
   const [criteria, setCriteria] = useState('');
   const [files, setFiles] = useState<File[]>([]);
+  /** Los sistemas activos de la empresa. Obligatorio en un CAMBIO; opcional en un PROYECTO nuevo. */
+  const [systems, setSystems] = useState<PortalClientSystem[]>([]);
+  const [systemId, setSystemId] = useState<number | ''>('');
   const description = composeDescription(type, answers);
   const missing = missingSections(type, answers);
 
@@ -91,6 +94,20 @@ export default function NewPortalRequirementDialog({ open, onCancel, onCreated }
     setFiles([]);
     setErrors([]);
     setBusy(false);
+    setSystemId('');
+    let cancelled = false;
+    portalApi
+      .listSystems()
+      .then((list) => {
+        if (cancelled) return;
+        setSystems(list);
+        if (list.length === 1) setSystemId(list[0].id);
+      })
+      // Si no carga, el pedido sigue pudiendo enviarse sin sistema: el equipo lo asigna.
+      .catch(() => !cancelled && setSystems([]));
+    return () => {
+      cancelled = true;
+    };
   }, [open]);
 
   const dismiss = () => {
@@ -115,7 +132,8 @@ export default function NewPortalRequirementDialog({ open, onCancel, onCreated }
   // Guarda de vida: un título o una descripción de solo espacios no deben
   // poder enviarse, aunque `length` los cuente como si tuvieran contenido.
   const tooLong = description.length > PORTAL_REQUIREMENT_DESCRIPTION_MAX_LENGTH;
-  const canSubmit = title.trim().length >= 3 && missing.length === 0 && !tooLong;
+  const needsSystem = type === 'CAMBIO' && systems.length > 0 && systemId === '';
+  const canSubmit = title.trim().length >= 3 && missing.length === 0 && !tooLong && !needsSystem;
 
   const submit = async () => {
     // La guarda, antes que nada y sin ningún `await` por delante: entre esta
@@ -136,7 +154,9 @@ export default function NewPortalRequirementDialog({ open, onCancel, onCreated }
       setErrors(
         tooLong
           ? ['El texto es demasiado largo: resúmalo y adjunte el detalle como documento.']
-          : [`Complete el título y: ${missing.join(', ')}.`],
+          : needsSystem && missing.length === 0 && title.trim().length >= 3
+            ? ['Elija el sistema al que se refiere el cambio.']
+            : [`Complete el título y: ${[...missing, ...(needsSystem ? ['el sistema'] : [])].join(', ')}.`],
       );
       return;
     }
@@ -155,6 +175,7 @@ export default function NewPortalRequirementDialog({ open, onCancel, onCreated }
         descriptionMd: description.trim(),
         requestType: type,
         acceptanceCriteria: parseCriteria(criteria),
+        clientSystemId: systemId === '' ? undefined : systemId,
       });
       // Los archivos se cuelgan del requerimiento ya creado. Si alguno falla,
       // el requerimiento igual quedó: se avisa cuál y se puede subir desde el detalle.
@@ -242,6 +263,30 @@ export default function NewPortalRequirementDialog({ open, onCancel, onCreated }
             onCriteriaChange={setCriteria}
             disabled={busy}
           />
+          {systems.length > 0 && (
+            <div>
+              <label className="label" htmlFor="portal-requirement-system">
+                {type === 'CAMBIO' ? 'Sistema al que se refiere el cambio *' : 'Sistema relacionado (opcional)'}
+              </label>
+              <select
+                id="portal-requirement-system"
+                className="input"
+                value={systemId}
+                disabled={busy}
+                onChange={(e) => setSystemId(e.target.value ? Number(e.target.value) : '')}
+              >
+                <option value="">{type === 'CAMBIO' ? 'Elija un sistema…' : 'Ninguno: es un sistema nuevo'}</option>
+                {systems.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+              {type === 'PROYECTO' && (
+                <p className="mt-1 text-xs text-slate-500">Elíjalo solo si el proyecto se conecta o amplía uno de sus sistemas.</p>
+              )}
+            </div>
+          )}
           <RequirementFilePicker id="portal-requirement-files" files={files} onChange={setFiles} disabled={busy} />
           {tooLong && (
             <p className="text-xs text-red-600">
