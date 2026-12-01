@@ -7,6 +7,7 @@ import {
   WorkItemDocKind,
   workItemDocsApi,
 } from '../../api/work-items.api';
+import { ImageViewerDialog, isPreviewableImage } from '../../components/upload';
 import { toast } from '../../ui/Toast';
 
 const KINDS: WorkItemDocKind[] = ['ESPECIFICACION', 'MANUAL_USUARIO', 'ACTA_CONFORMIDAD', 'OTRO'];
@@ -71,6 +72,9 @@ export default function WorkItemDocumentsPanel({ workItemId, onChanged }: { work
   });
 
   const list = docs.data ?? [];
+  const images = list.filter((d) => isPreviewableImage(d.mimeType));
+  const [viewing, setViewing] = useState<number | null>(null);
+  const download = (d: WorkItemDoc) => workItemDocsApi.download(workItemId, d).catch(() => toast.error('No se pudo descargar.'));
   const sinEspec = !docs.isLoading && !list.some((d) => d.kind === 'ESPECIFICACION' && d.status === 'VIGENTE');
   const busy = upload.isPending || approve.isPending || remove.isPending;
 
@@ -114,7 +118,16 @@ export default function WorkItemDocumentsPanel({ workItemId, onChanged }: { work
               {d.status === 'BORRADOR' && <strong style={{ color: '#8a5a00' }}> · Borrador por revisar</strong>}
             </div>
           </div>
-          <button type="button" style={smallButton} onClick={() => workItemDocsApi.download(workItemId, d).catch(() => toast.error('No se pudo descargar.'))}>
+          {isPreviewableImage(d.mimeType) && (
+            <button
+              type="button"
+              style={{ ...smallButton, borderColor: 'var(--k-primary)', color: 'var(--k-primary)', fontWeight: 600 }}
+              onClick={() => setViewing(images.findIndex((x) => x.id === d.id))}
+            >
+              Ver
+            </button>
+          )}
+          <button type="button" style={smallButton} onClick={() => download(d)}>
             Descargar
           </button>
           {d.status === 'BORRADOR' && (
@@ -159,6 +172,17 @@ export default function WorkItemDocumentsPanel({ workItemId, onChanged }: { work
           }}
         />
       </div>
+
+      <ImageViewerDialog
+        images={images}
+        index={viewing}
+        onIndexChange={setViewing}
+        fetchBlob={(img) => workItemDocsApi.fetchBlob(workItemId, img)}
+        onDownload={(img) => {
+          const d = images.find((x) => x.id === img.id);
+          if (d) download(d);
+        }}
+      />
     </div>
   );
 }

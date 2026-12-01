@@ -7,6 +7,7 @@ import { Card, CardBody } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { ArrowLeftIcon } from '../../components/ui/Icon';
 import { Button } from '../../components/ui/Button';
+import { ImageViewerDialog, isPreviewableImage } from '../../components/upload';
 import { parseCriteria } from '../requirements/requirement-template';
 import { toast } from '../../ui/Toast';
 import RequirementFilePicker, { formatSize, uploadRequirementFiles } from './RequirementFilePicker';
@@ -321,6 +322,9 @@ function AttachmentsCard({ requirement, refreshKey }: { requirement: PortalRequi
     }
   };
 
+  const images = (items ?? []).filter((a) => isPreviewableImage(a.mimeType));
+  const [viewing, setViewing] = useState<number | null>(null);
+
   return (
     <Card>
       <CardBody>
@@ -338,13 +342,24 @@ function AttachmentsCard({ requirement, refreshKey }: { requirement: PortalRequi
                     {formatSize(a.sizeBytes)} · {fmtDateTime(a.createdAt)}
                   </span>
                 </span>
-                <button
-                  type="button"
-                  onClick={() => download(a)}
-                  className="shrink-0 text-xs font-semibold text-kubo-primary hover:underline"
-                >
-                  Descargar
-                </button>
+                <span className="flex shrink-0 gap-3">
+                  {isPreviewableImage(a.mimeType) && (
+                    <button
+                      type="button"
+                      onClick={() => setViewing(images.findIndex((x) => x.id === a.id))}
+                      className="text-xs font-semibold text-kubo-primary hover:underline"
+                    >
+                      Ver
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => download(a)}
+                    className="text-xs font-semibold text-kubo-primary hover:underline"
+                  >
+                    Descargar
+                  </button>
+                </span>
               </li>
             ))}
           </ul>
@@ -361,6 +376,16 @@ function AttachmentsCard({ requirement, refreshKey }: { requirement: PortalRequi
             )}
           </div>
         )}
+        <ImageViewerDialog
+          images={images}
+          index={viewing}
+          onIndexChange={setViewing}
+          fetchBlob={(img) => portalApi.fetchRequirementAttachmentBlob(requirement.id, img)}
+          onDownload={(img) => {
+            const a = images.find((x) => x.id === img.id);
+            if (a) download(a);
+          }}
+        />
       </CardBody>
     </Card>
   );

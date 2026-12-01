@@ -124,12 +124,14 @@ function makeService(filas: Partial<WorkItem>[] = [], eventosSemilla: Partial<Wo
     runInTransaction: jest.fn().mockImplementation((work) => work(manager)),
   };
 
-  const service = new PortalRequirementsService(repo as any);
+  const clientSystems = { listActiveByClient: jest.fn().mockResolvedValue([{ id: 7, name: 'Cobranza' }]) };
+  const service = new PortalRequirementsService(repo as any, clientSystems as any);
   return {
     service,
     guardado,
     eventos,
     repo,
+    clientSystems,
     itemRepo: itemRepoStub,
     eventRepo: eventRepoStub,
   };
@@ -148,6 +150,32 @@ describe('PortalRequirementsService.create', () => {
     // Nulo, no 0: no hubo ningún usuario interno. Un 0 sería una referencia
     // a un usuario que no existe.
     expect(guardado.createdBy).toBeNull();
+  });
+
+  it('un CAMBIO guarda el sistema que eligió el cliente', async () => {
+    const { service, guardado, clientSystems } = makeService();
+    await service.create(9, 7, { title: 'Exportar a Excel', descriptionMd: 'x', requestType: 'CAMBIO', clientSystemId: 7 });
+    expect(clientSystems.listActiveByClient).toHaveBeenCalledWith(7);
+    expect(guardado.clientSystemId).toBe(7);
+  });
+
+  it('rechaza un sistema que no es de su empresa y no crea nada', async () => {
+    const { service, guardado } = makeService();
+    await expect(
+      service.create(9, 7, { title: 'Exportar a Excel', descriptionMd: 'x', requestType: 'CAMBIO', clientSystemId: 99 }),
+    ).rejects.toThrow('no pertenece a su empresa');
+    expect(guardado.status).toBeUndefined();
+  });
+
+  it('en un PROYECTO nuevo el sistema es opcional', async () => {
+    const con = makeService();
+    await con.service.create(9, 7, { title: 'Módulo nuevo', descriptionMd: 'x', requestType: 'PROYECTO', clientSystemId: 7 });
+    expect(con.guardado.clientSystemId).toBe(7);
+
+    const sin = makeService();
+    await sin.service.create(9, 7, { title: 'Sistema nuevo', descriptionMd: 'x', requestType: 'PROYECTO' });
+    expect(sin.clientSystems.listActiveByClient).not.toHaveBeenCalled();
+    expect(sin.guardado.clientSystemId).toBeNull();
   });
 
   it('no ocupa posición en el tablero: no toca la columna PENDIENTE', async () => {

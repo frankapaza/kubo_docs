@@ -1,6 +1,8 @@
 export { FileDropZone } from './FileDropZone';
 export type { FileDropZoneProps } from './FileDropZone';
 export { AttachmentImage } from './AttachmentImage';
+export { ImageViewerDialog } from './ImageViewerDialog';
+export type { ViewableImage } from './ImageViewerDialog';
 export { uploadPendingAttachments } from './upload-attachments';
 export type { AttachmentUploader, UploadOutcome } from './upload-attachments';
 export {

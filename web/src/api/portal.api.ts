@@ -209,6 +209,7 @@ export const portalApi = {
     descriptionMd: string;
     requestType?: 'CAMBIO' | 'PROYECTO';
     acceptanceCriteria?: string[];
+    clientSystemId?: number;
   }) => portalApiClient.post<PortalRequirement>('/portal/requerimientos', body).then((r) => r.data),
 
   /** Responde a «Pedir más detalle»: agrega el texto y lo devuelve a Solicitado. */
@@ -228,6 +229,10 @@ export const portalApi = {
       .post<PortalRequirementAttachment>(`/portal/requerimientos/${id}/adjuntos`, form)
       .then((r) => r.data);
   },
+
+  /** Los bytes del adjunto, para verlo en pantalla (el endpoint exige el token). */
+  fetchRequirementAttachmentBlob: async (id: number, att: { id: number }): Promise<Blob> =>
+    (await portalApiClient.get<Blob>(`/portal/requerimientos/${id}/adjuntos/${att.id}/download`, { responseType: 'blob' })).data,
 
   downloadRequirementAttachment: async (id: number, att: PortalRequirementAttachment) => {
     const res = await portalApiClient.get(`/portal/requerimientos/${id}/adjuntos/${att.id}/download`, {

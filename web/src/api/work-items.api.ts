@@ -122,6 +122,10 @@ export const workItemDocsApi = {
   remove: (workItemId: number, docId: number) =>
     api.delete<{ ok: true }>(`/work-items/${workItemId}/documents/${docId}`).then((r) => r.data),
 
+  /** Los bytes del documento, para verlo en pantalla (el endpoint exige el token). */
+  fetchBlob: async (workItemId: number, doc: { id: number }): Promise<Blob> =>
+    (await api.get<Blob>(`/work-items/${workItemId}/documents/${doc.id}/download`, { responseType: 'blob' })).data,
+
   download: async (workItemId: number, doc: WorkItemDoc) => {
     const res = await api.get(`/work-items/${workItemId}/documents/${doc.id}/download`, { responseType: 'blob' });
     const url = URL.createObjectURL(new Blob([res.data], { type: doc.mimeType }));

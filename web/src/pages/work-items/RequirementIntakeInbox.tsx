@@ -116,8 +116,8 @@ function AcceptDialog({ item, onCancel, onAccepted }: AcceptDialogProps) {
   // decide dónde cae el requerimiento en la columna PENDIENTE.
   const [priority, setPriority] = useState<WorkItemPriority | ''>('');
   const [committedDate, setCommittedDate] = useState('');
-  // Opcional: el sistema decide desde qué repo lo ve Claude.
-  const [clientSystemId, setClientSystemId] = useState<number | null>(null);
+  // Opcional: el sistema decide desde qué repo lo ve Claude. Arranca con el que eligió el cliente en el portal.
+  const [clientSystemId, setClientSystemId] = useState<number | null>(item?.clientSystemId ?? null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -146,6 +146,8 @@ function AcceptDialog({ item, onCancel, onAccepted }: AcceptDialogProps) {
     if (!item) return;
     setPriority('');
     setCommittedDate('');
+    // El que eligió el cliente; antes quedaba el del ítem anterior al aceptar uno tras otro.
+    setClientSystemId(item.clientSystemId ?? null);
     setError(null);
     setBusy(false);
   }, [item]);

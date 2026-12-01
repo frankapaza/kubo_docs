@@ -1,4 +1,4 @@
-import { ArrayMaxSize, IsArray, IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsIn, IsInt, IsOptional, IsPositive, IsString, MaxLength, MinLength } from 'class-validator';
 import { Transform } from 'class-transformer';
 
 import { WORK_ITEM_REQUEST_TYPES, WorkItemRequestType } from '../../work-items/entities/work-item.entity';
@@ -61,6 +61,17 @@ export class CreatePortalRequirementDto {
   @IsString({ each: true, message: 'Los criterios de aceptación no son válidos.' })
   @MaxLength(500, { each: true, message: 'Cada criterio puede tener como máximo 500 caracteres.' })
   acceptanceCriteria?: string[];
+
+  /**
+   * El sistema al que se refiere un pedido de CAMBIO: el `id` que publica
+   * `GET /portal/systems` (la asignación cliente-sistema). El formulario lo
+   * pide en un CAMBIO y lo deja opcional en un PROYECTO nuevo. El servicio
+   * comprueba que sea de la empresa del token.
+   */
+  @IsOptional()
+  @IsInt({ message: 'El sistema elegido no es válido.' })
+  @IsPositive({ message: 'El sistema elegido no es válido.' })
+  clientSystemId?: number;
 }
 
 /** Lo que el cliente agrega cuando la casa le pidió más detalle. */

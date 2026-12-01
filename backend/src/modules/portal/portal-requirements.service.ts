@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 
 import { PERU_TIME_ZONE } from '../../common/time-zone';
 
+import { ClientSystemsRepository } from '../tickets/client-systems.repository';
 import { WorkItemsRepository } from '../work-items/work-items.repository';
 import { WorkItem } from '../work-items/entities/work-item.entity';
 import { WorkItemEvent } from '../work-items/entities/work-item-event.entity';
@@ -23,7 +24,24 @@ import { REQUIREMENT_STATUS_LABELS } from './domain/requirement-status-labels';
  */
 @Injectable()
 export class PortalRequirementsService {
-  constructor(private readonly repo: WorkItemsRepository) {}
+  constructor(
+    private readonly repo: WorkItemsRepository,
+    private readonly clientSystems: ClientSystemsRepository,
+  ) {}
+
+  /**
+   * El sistema elegido (obligatorio en un CAMBIO desde el formulario, opcional
+   * en un PROYECTO), validado contra los sistemas activos de la empresa del
+   * token: un id ajeno sería una referencia cruzada entre empresas escrita desde fuera.
+   */
+  private async resolveClientSystem(clientId: number, dto: CreatePortalRequirementDto): Promise<number | null> {
+    if (dto.clientSystemId == null) return null;
+    const allowed = await this.clientSystems.listActiveByClient(clientId);
+    if (!allowed.some((s) => Number(s.id) === Number(dto.clientSystemId))) {
+      throw new BadRequestException({ code: 'BAD_INPUT', message: 'El sistema elegido no pertenece a su empresa.' });
+    }
+    return Number(dto.clientSystemId);
+  }
 
   /**
    * Camino de escritura propio, corto, y **no** `WorkItemsService.create`.
@@ -48,6 +66,7 @@ export class PortalRequirementsService {
     // clientUserId falsy grabaría una fila sin autor real.
     assertSessionScope(clientId, 'clientId', PortalRequirementsService.name);
     assertSessionScope(clientUserId, 'clientUserId', PortalRequirementsService.name);
+    const clientSystemId = await this.resolveClientSystem(clientId, dto);
 
     return this.repo.runInTransaction(async (manager) => {
       const itemRepo = manager.getRepository(WorkItem);
@@ -55,6 +74,7 @@ export class PortalRequirementsService {
       const saved = await itemRepo.save(
         itemRepo.create({
           clientId,
+          clientSystemId,
           projectId: null,
           title: dto.title.trim(),
           descriptionMd: dto.descriptionMd.trim(),
