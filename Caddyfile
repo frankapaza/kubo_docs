@@ -14,3 +14,25 @@ docs.kuboti.com {
         reverse_proxy web:80
     }
 }
+
+# --- Noti Conquis (tienda + Supabase propio en ~/noticonquis). Fuente: repo noticonquis, infra/vps/noticonquis.caddy ---
+noticonquis.com {
+	encode zstd gzip
+	reverse_proxy noticonquis-tienda:3000
+}
+
+www.noticonquis.com {
+	redir https://noticonquis.com{uri} permanent
+}
+
+# Supabase: solo las tres APIs que usa la tienda. Studio y el resto de la puerta de entrada no se publican.
+api.noticonquis.com {
+	encode zstd gzip
+	@publico path /auth/v1/* /rest/v1/* /storage/v1/*
+	handle @publico {
+		reverse_proxy supabase-envoy:8000
+	}
+	handle {
+		respond 404
+	}
+}
